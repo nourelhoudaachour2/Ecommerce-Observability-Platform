@@ -347,8 +347,13 @@ def update_alerts(es, db, now=None):
     created = 0
     for alert in alerts:
         created += db["alert_events"].update_one({"fingerprint": alert["fingerprint"]}, {
-            "$set": {**alert, "source": INDEX, "sample_log_ids": [], "updated_at": now},
-            "$setOnInsert": {"status": "active", "created_at": now},
+            "$set": {
+                **{k: v for k, v in alert.items() if k != "severity"},
+                "source": INDEX, "sample_log_ids": [], "updated_at": now,
+            },
+            "$setOnInsert": {
+                "severity": alert["severity"], "status": "active", "created_at": now
+            },
         }, upsert=True).upserted_id is not None
     return created
 

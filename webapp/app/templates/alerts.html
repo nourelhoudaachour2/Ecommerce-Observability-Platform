@@ -112,6 +112,28 @@ dialog .btns .go{background:linear-gradient(110deg,#66771d,#47540f);color:#fff;b
 .sidebar .user b,.sidebar .user small{white-space:nowrap}
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+/* Regles, pause, commentaires et Discord */
+.st-snoozed{background:#ecebe2;color:#565a45}
+.ab.sno{background:#f4f2e8;color:#565a45;border-color:#f4f2e8}.ab.del{background:#fce4e0;color:#a12a18;border-color:#fce4e0}
+.ab:disabled{opacity:.45;cursor:default}
+td:last-child{white-space:nowrap}td:last-child .ab{margin-left:.3rem;padding:0 .7rem}
+#discordTest[hidden]{display:none}
+.lvl{display:inline-block;margin-left:.35rem;padding:.1rem .5rem;border-radius:1rem;background:#fce0db;color:#a12a18;font-size:.72rem;font-weight:800;white-space:nowrap}
+#ruleBar{display:none;align-items:center;gap:1rem;flex-wrap:wrap;padding:0 0 1rem}#ruleBar.on{display:flex}
+#ruleBar p{margin:0;flex:1;font-size:.9rem;color:var(--muted);font-weight:600}#ruleBar b{color:var(--ink)}
+#ruleBar .tool{height:2.6rem}
+#dlgRule{width:min(44rem,94vw);max-height:92vh;overflow-y:auto}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1rem;margin-top:1rem}.fm .all{grid-column:1/3}
+.fm label{display:flex;flex-direction:column;gap:.3rem;font-size:.82rem;font-weight:700}.fm label[hidden]{display:none}
+.fm input,.fm select,#dText{height:2.6rem;padding:0 .8rem;border:1px solid #d5d2c2;border-radius:.6rem;background:#fff;color:var(--ink);font:500 .9rem 'Plus Jakarta Sans',Arial,sans-serif;min-width:0;width:100%}
+.fm small{font-weight:500;color:var(--muted)}
+.fm .check{flex-direction:row;align-items:center;gap:.6rem}.fm .check input{width:1.1rem;height:1.1rem}
+.note{min-height:1.4rem;margin-top:.9rem;font-size:.86rem;font-weight:600;color:var(--olive-dark);white-space:pre-line}.note.bad{color:#a12a18}
+#dlgDet{max-height:90vh;overflow-y:auto}.talk{margin:.8rem 0 0;border-top:1px solid var(--line);padding-top:.8rem;font-size:.86rem}.talk div{padding:.3rem 0}.talk small{color:var(--muted)}
+.talk form{display:flex;gap:.5rem;margin-top:.5rem}.talk form button{padding:0 1rem;border:0;border-radius:.6rem;background:var(--olive-dark);color:#fff;font:700 .85rem 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer}
+@media(max-width:700px){.fm{grid-template-columns:1fr}.fm .all{grid-column:1}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -168,7 +190,7 @@ dialog .btns .go{background:linear-gradient(110deg,#66771d,#47540f);color:#fff;b
     <div class="ist"><i style="background:#f5164e"></i><span>Open</span><b id="iOpen">0</b><span id="pOpen">0%</span></div>
     <div class="ist"><i style="background:#3b82f6"></i><span>Investigating</span><b id="iInv">0</b><span id="pInv">0%</span></div>
     <div class="ist"><i style="background:#22c55e"></i><span>Resolved</span><b id="iRes">0</b><span id="pRes">0%</span></div>
-    <div class="itot"><span>Total Alerts</span><b id="iTot" style="font-size:1.3rem">0</b></div></div>
+    <div class="itot"><span>Total Alerts</span><b id="iTot" style="font-size:1.3rem">0</b></div><div class="itot" style="border:0;margin:0;padding-top:.4rem"><span>Mean time to resolve</span><b id="iMttr">—</b></div></div>
   <div class="card c3"><div class="ch"><svg class="ic"><use href="#chart"/></svg><h3>Alert Activity</h3>
       <div class="seg" id="seg"><button class="on" data-r="24">24h</button><button data-r="7">7 days</button><button data-r="30">30 days</button></div></div>
     <div class="plot"><canvas id="cAct"></canvas></div>
@@ -185,10 +207,11 @@ dialog .btns .go{background:linear-gradient(110deg,#66771d,#47540f);color:#fff;b
     <label class="search"><svg class="ic"><use href="#search"/></svg><input id="fQ" placeholder="Search by message..." oninput="page=1;scheduleSearch()"></label>
     <select class="sel" id="fSev" onchange="page=1;renderTable()"><option value="">All Severities</option><option value="critical">Critical</option><option value="high">High</option><option value="warning">Warning</option><option value="info">Info</option></select>
     <select class="sel" id="fSrv" onchange="page=1;renderTable()"><option value="">All Services</option></select>
-    <select class="sel" id="fSt" onchange="page=1;renderTable()"><option value="">All Statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option></select>
+    <select class="sel" id="fSt" onchange="page=1;renderTable()"><option value="">All Statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="snoozed">Snoozed</option><option value="resolved">Resolved</option></select>
     <select class="sel" id="fRg" onchange="page=1;renderTable()"><option value="24">Last 24 Hours</option><option value="168">Last 7 Days</option><option value="720">Last 30 Days</option><option value="0" selected>All time</option></select>
     <button class="tool" onclick="exportCSV()"><svg class="ic"><use href="#down"/></svg>Export CSV</button>
   </div>
+  <div id="ruleBar"><p id="discord">Checking notifications...</p><button class="tool manage" type="button" id="discordTest" hidden>Send a test message</button><button class="btn manage" type="button" onclick="editRule()">New rule</button></div>
   <div class="tw"><table><thead id="thead"></thead><tbody id="rows"><tr><td colspan="8" class="empty">Loading alerts...</td></tr></tbody></table></div>
   <div class="foot"><span id="count"></span><div class="pg" id="pg"></div></div>
 </div>
@@ -200,7 +223,29 @@ dialog .btns .go{background:linear-gradient(110deg,#66771d,#47540f);color:#fff;b
 <dialog id="dlgRes"><button class="dx" onclick="$('dlgRes').close()">×</button>
   <div class="dh"><div class="big">!</div><div><h4>Resolve this alert?</h4><p>This alert will be marked as resolved and moved to Alert History.</p></div></div>
   <div class="btns"><button onclick="$('dlgRes').close()">Cancel</button><button class="go" onclick="confirmResolve()">Confirm resolution</button></div></dialog>
-<dialog id="dlgDet"><button class="dx" onclick="$('dlgDet').close()">×</button><h4 id="dTitle"></h4><p id="dBody"></p><div class="btns"><button onclick="$('dlgDet').close()">Close</button></div></dialog>
+<dialog id="dlgSnooze"><button class="dx" onclick="$('dlgSnooze').close()">×</button><h4>Snooze this alert?</h4><p>It stays quiet, without notification, then comes back to the list.</p>
+  <div class="btns"><button data-min="60">1 hour</button><button data-min="240">4 hours</button><button data-min="1440">24 hours</button></div></dialog>
+<dialog id="dlgDel"><button class="dx" onclick="$('dlgDel').close()">×</button><h4>Delete this rule?</h4><p id="delText"></p><div class="btns"><button onclick="$('dlgDel').close()">Cancel</button><button class="go" id="delGo">Delete rule</button></div></dialog>
+<dialog id="dlgRule"><button class="dx" onclick="$('dlgRule').close()">×</button><h4 id="ruleTitle">New rule</h4>
+  <form class="fm" id="ruleForm">
+    <label class="all">Name<input name="name" required maxlength="80"></label>
+    <label class="all">Description<input name="description" maxlength="200"></label>
+    <label>Create an alert when<select name="type"><option value="match">There are too many logs</option><option value="error_rate">The error rate is too high</option><option value="pattern">A message contains a text</option><option value="silence">Logs stop arriving</option></select></label>
+    <label>Severity<select name="severity"><option value="info">Low (info)</option><option value="warning">Medium (warning)</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+    <label class="all" data-for="pattern">Text to find<input name="pattern" maxlength="200" placeholder="timeout|unavailable"><small>Regular expression. The | sign means "or".</small></label>
+    <label>Service<select name="service"><option value="">All services</option></select></label>
+    <label data-for="match error_rate pattern">Level<select name="level"><option value="">Any level</option><option>DEBUG</option><option>INFO</option><option>WARN</option><option>ERROR</option><option>CRITICAL</option></select></label>
+    <label data-for="match error_rate pattern">Status code<input name="status_code" type="number" min="100" max="599" placeholder="Any"></label>
+    <label data-for="match error_rate pattern">Slower than (ms)<input name="slow" type="number" min="1" placeholder="Any"></label>
+    <label data-for="match error_rate pattern"><span id="thLabel">Number of logs</span><input name="threshold" type="number" min="1" step="any" value="1" required></label>
+    <label>Time window<select name="window_minutes"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="1440">24 hours</option></select></label>
+    <label>After an alert, wait<select name="cooldown_minutes"><option value="0">No wait</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="1440">24 hours</option></select></label>
+    <label class="check"><input type="checkbox" name="enabled" checked>Rule enabled</label>
+  </form>
+  <div class="note" id="ruleNote" role="status"></div>
+  <div class="btns"><button type="button" onclick="$('dlgRule').close()">Cancel</button><button type="button" id="ruleTest">Test on the last 7 days</button><button type="submit" form="ruleForm" class="go">Save rule</button></div></dialog>
+<dialog id="dlgDet"><button class="dx" onclick="$('dlgDet').close()">×</button><h4 id="dTitle"></h4><p id="dBody"></p>
+  <div class="talk"><b>Comments</b><div id="dTalk"></div><form class="manage" id="dForm"><input id="dText" maxlength="1000" placeholder="Add a comment" aria-label="Add a comment" required><button>Send</button></form></div><div class="btns"><button onclick="$('dlgDet').close()">Close</button></div></dialog>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -218,7 +263,8 @@ const sev=e=>{
     return Object.hasOwn(SEV,v)?v:'info';
 };
 const stat=e=>String(e.status||'active').toLowerCase();
-const slab=e=>{const s=stat(e);return s==='acknowledged'||s==='investigating'?'investigating':s==='resolved'?'resolved':'open'};
+const asleep=e=>e.snoozed_until&&parseDate(e.snoozed_until)>Date.now()&&stat(e)!=='resolved';
+const slab=e=>{const s=stat(e);return asleep(e)?'snoozed':s==='acknowledged'||s==='investigating'?'investigating':s==='resolved'?'resolved':'open'};
 
 const parseDate=v=>{
     if(!v)return new Date(NaN);
@@ -284,7 +330,8 @@ async function refreshData(){
   latestMs=Date.now();
   const total=events.length;
   const by=s=>events.filter(e=>slab(e)===s).length;
-  const resolved=by('resolved'),inv=by('investigating'),open=by('open');
+  const resolved=by('resolved'),inv=by('investigating'),open=by('open')+by('snoozed');
+  const mt=S.mean_resolution_minutes;$('iMttr').textContent=mt==null?'—':mt<120?mt+' min':mt<2880?Math.round(mt/60)+' h':Math.round(mt/1440)+' days';
   const pc=n=>(total?(n/total*100).toFixed(1):'0.0')+'%';
   $('iOpen').textContent=num(open);$('pOpen').textContent=pc(open);
   $('iInv').textContent=num(inv);$('pInv').textContent=pc(inv);
@@ -384,16 +431,17 @@ async function renderTable(){
   const pages=Math.max(1,Math.ceil(view.length/PER));page=Math.min(page,pages);
   const slice=view.slice((page-1)*PER,page*PER);
   $('rows').innerHTML=slice.length?slice.map(e=>{const s=sev(e),sl=slab(e),id=esc(eid(e));
-    const acts=`<button class="ab" onclick="openAlert('${id}')"><svg class="ic"><use href="#doc"/></svg>Details</button>`
+    const acts=`<button class="ab" title="Details and comments" aria-label="Details and comments" onclick="openAlert('${id}')"><svg class="ic"><use href="#doc"/></svg></button>`
       +(sl==='open'?`<button class="ab inv" onclick="askAction('${id}','acknowledged')"><svg class="ic"><use href="#search"/></svg>Investigate</button>`:'')
+      +(sl==='snoozed'?`<button class="ab sno" onclick="snooze('${id}',0)">Wake up</button>`:sl!=='resolved'?`<button class="ab sno" title="Snooze" aria-label="Snooze" onclick="askSnooze('${id}')"><svg class="ic"><use href="#clock"/></svg></button>`:'')
       +(sl!=='resolved'?`<button class="ab res" onclick="askResolve('${id}')"><svg class="ic"><use href="#check"/></svg>Resolve</button>`:`<button class="ab reo" onclick="askAction('${id}','active')"><svg class="ic"><use href="#refresh"/></svg>Reopen</button>`);
     return `<tr><td>#${esc(String(eid(e)).slice(-5))}</td>
-    <td><span class="tag s-${s}">${label(s)}</span></td>
+    <td><span class="tag s-${s}">${label(s)}</span>${e.escalation_level&&sl!=='resolved'?`<span class="lvl">Level ${esc(e.escalation_level)}</span>`:''}</td>
     <td>${esc(pretty(e.service))}</td>
     <td class="msg" title="${esc(e.message)}">${esc(String(e.message||e.rule_name||'').slice(0,70))}</td>
     <td>${esc(e.occurrences??1)}</td>
     <td>${fmtDT(when(e))}</td>
-    <td><span class="st st-${sl}">${label(sl)}</span></td>
+    <td><span class="st st-${sl}"${sl==='snoozed'?` title="Until ${fmtDT(parseDate(e.snoozed_until))}"`:''}>${label(sl)}</span></td>
     <td>${acts}</td></tr>`}).join(''):`<tr><td colspan="8" class="empty">${tab==='history'?'No resolved alerts':'No active alerts'}</td></tr>`;
   $('count').textContent=view.length
     ? `Showing ${(page-1)*PER+1}–${(page-1)*PER+slice.length} of ${num(view.length)} alerts`
@@ -411,14 +459,132 @@ function renderPager(pages){
   h+=`<button ${page>=pages?'disabled':''} onclick="go(${page+1})">›</button>`;
   $('pg').innerHTML=h;
 }
+const TYPES={match:'Too many logs',error_rate:'Error rate',pattern:'Text',silence:'Missing logs'};
+function sentence(c){
+  const type=c.type||'match',w=c.window_minutes||5,win=w>=1440?w/1440*24+' h':w>=60?w/60+' h':w+' min',out=[];
+  if(type==='silence')return `No log for ${win}`;
+  if(type==='error_rate')out.push(`More than ${c.threshold??1} % errors`);else out.push(`${c.threshold??1} or more logs`);
+  if(type==='pattern')out.push(`containing "${c.pattern}"`);
+  if(c.level)out.push('level '+c.level);
+  if(c.event)out.push('event '+c.event);
+  const range=v=>typeof v==='object'?Object.entries(v).map(([k,n])=>({gt:'>',gte:'≥',lt:'<',lte:'≤'}[k]+' '+n)).join(' and '):v;
+  if(c.status_code!=null)out.push('status '+range(c.status_code));
+  if(c.response_time_ms!=null)out.push('response time '+range(c.response_time_ms)+' ms');
+  return out.join(', ')+' in '+win;
+}
 function renderRules(){
-  $('thead').innerHTML='<tr><th>Rule</th><th>Service</th><th>Severity</th><th>Condition</th><th>Status</th></tr>';
-  $('rows').innerHTML=rulesList.length?rulesList.map(r=>{const c=r.condition||{},
+  $('thead').innerHTML='<tr><th>Rule</th><th>Service</th><th>Severity</th><th>Condition</th><th>Status</th><th>Actions</th></tr>';
+  $('rows').innerHTML=rulesList.length?rulesList.map((r,i)=>{const c=r.condition||{},
     s=sev({severity:c.severity||'warning'}),
     on=r.enabled===true;
-    return `<tr><td>${esc(r.name||r.rule_name||r.title)}</td><td>${esc(pretty(c.service||'all'))}</td><td><span class="tag s-${s}">${label(s)}</span></td><td class="msg">${esc(JSON.stringify(c))}</td><td><span class="st ${on?'st-resolved':'st-open'}">${on?'Enabled':'Disabled'}</span></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">No rules found</td></tr>';
+    return `<tr><td>${esc(r.name||r.rule_name||r.title)}</td><td>${esc(pretty(c.service||'all'))}</td><td><span class="tag s-${s}">${label(s)}</span></td><td class="msg" title="${esc(r.description||'')}">${esc(sentence(c))}</td><td><span class="st ${on?'st-resolved':'st-snoozed'}">${on?'Enabled':'Disabled'}</span></td>
+    <td><button class="ab manage" onclick="editRule(${i})">Edit</button><button class="ab sno manage" onclick="switchRule(${i},this)">${on?'Disable':'Enable'}</button><button class="ab del manage" onclick="askDelete(${i})">Delete</button></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">No rules yet. Create the first one with "New rule".</td></tr>';
   $('count').textContent=rulesList.length?num(rulesList.length)+' rules':'';$('pg').innerHTML='';
 }
+async function send(url,method,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const d=r.status===204?{}:await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(d.error||'HTTP '+r.status);
+  return d;
+}
+
+// Regles
+const F=$('ruleForm').elements;
+let ruleId=null,ruleBase={};
+function showFields(){
+  const type=F.type.value;
+  document.querySelectorAll('#ruleForm [data-for]').forEach(l=>{l.hidden=!l.dataset.for.split(' ').includes(type)});
+  F.pattern.required=type==='pattern';
+  F.threshold.disabled=type==='silence';F.threshold.max=type==='error_rate'?100:'';
+  $('thLabel').textContent=type==='error_rate'?'Error rate (%)':'Number of logs';
+}
+function editRule(i){
+  const r=i===undefined?null:rulesList[i],c=r?.condition||{};
+  ruleId=r?.id||null;ruleBase=c;
+  $('ruleTitle').textContent=r?'Edit rule':'New rule';
+  const known=[...new Set([...events.map(e=>e.service),...rulesList.map(x=>x.condition?.service)])].filter(x=>x&&x!=='all-services').sort();
+  F.service.innerHTML='<option value="">All services</option>'+known.map(x=>`<option value="${esc(x)}">${esc(pretty(x))}</option>`).join('');
+  const pick=(el,v)=>{if(![...el.options].some(o=>o.value===String(v)))el.add(new Option(v+' minutes',v));el.value=v};
+  F.name.value=r?.name||'';F.description.value=r?.description||'';F.type.value=c.type||'match';F.severity.value=c.severity||'warning';
+  F.pattern.value=c.pattern||'';F.service.value=c.service||'';F.level.value=c.level||'';
+  F.status_code.value=typeof c.status_code==='number'?c.status_code:'';F.slow.value=c.response_time_ms?.gt??'';
+  F.threshold.value=c.threshold??1;pick(F.window_minutes,c.window_minutes||5);pick(F.cooldown_minutes,c.cooldown_minutes||0);
+  F.enabled.checked=r?r.enabled===true:true;
+  note('');showFields();$('dlgRule').showModal();F.name.focus();
+}
+function note(text,bad){$('ruleNote').textContent=text;$('ruleNote').className='note'+(bad?' bad':'')}
+function condition(){
+  const type=F.type.value,c={severity:F.severity.value,window_minutes:Number(F.window_minutes.value)};
+  if(type!=='match')c.type=type;
+  if(F.service.value)c.service=F.service.value;
+  if(Number(F.cooldown_minutes.value))c.cooldown_minutes=Number(F.cooldown_minutes.value);
+  if(type==='silence')return c;
+  c.threshold=Number(F.threshold.value);
+  if(type==='pattern')c.pattern=F.pattern.value;
+  if(F.level.value)c.level=F.level.value;
+  if(F.status_code.value)c.status_code=Number(F.status_code.value);
+  if(F.slow.value)c.response_time_ms={gt:Number(F.slow.value)};
+  // Filtres crees par l'API que le formulaire ne montre pas : ils sont gardes
+  ['event','method','endpoint'].forEach(k=>{if(ruleBase[k]!==undefined)c[k]=ruleBase[k]});
+  if(typeof ruleBase.status_code==='object'&&!F.status_code.value)c.status_code=ruleBase.status_code;
+  return c;
+}
+F.type.onchange=showFields;
+$('ruleTest').onclick=async()=>{
+  if(!$('ruleForm').reportValidity())return;
+  note('Testing...');
+  try{
+    const d=await send('/alerts/test','POST',{condition:condition()});
+    note(d.alerts?`This rule would have created ${num(d.alerts)} alerts. Most recent:\n`+d.examples.slice(0,3).map(x=>`${pretty(x.service)}: ${x.observed_value} ${x.unit}, ${fmtDT(parseDate(x.last_seen))}`).join('\n'):'This rule would not have created any alert.');
+  }catch(e){note(e.message,true)}
+};
+$('ruleForm').onsubmit=async e=>{
+  e.preventDefault();
+  const body={name:F.name.value.trim(),description:F.description.value.trim(),condition:condition(),enabled:F.enabled.checked};
+  try{
+    await send('/alerts'+(ruleId?'/'+ruleId:''),ruleId?'PUT':'POST',body);
+    $('dlgRule').close();toast(ruleId?'Rule updated':'Rule created. It is checked every minute.');await loadAll(true);
+  }catch(err){note(err.message,true)}
+};
+async function switchRule(i,button){
+  const r=rulesList[i];button.disabled=true;
+  try{await send('/alerts/'+r.id,'PUT',{enabled:!r.enabled});toast(r.enabled?'Rule disabled':'Rule enabled');await loadAll(true)}
+  catch(e){toast(e.message,true);button.disabled=false}
+}
+function askDelete(i){
+  const r=rulesList[i];$('delText').textContent=`"${r.name}" will stop creating alerts. Existing alerts are kept.`;
+  $('delGo').onclick=async()=>{try{await send('/alerts/'+r.id,'DELETE');$('dlgDel').close();toast('Rule deleted');await loadAll(true)}catch(e){toast(e.message,true)}};
+  $('dlgDel').showModal();
+}
+
+// Pause et commentaires
+let snoozeId=null,detailId=null;
+function askSnooze(id){snoozeId=id;$('dlgSnooze').showModal()}
+document.querySelectorAll('#dlgSnooze [data-min]').forEach(b=>b.onclick=()=>{$('dlgSnooze').close();snooze(snoozeId,Number(b.dataset.min))});
+async function snooze(id,minutes){
+  try{await send('/alert-events/'+encodeURIComponent(id)+'/snooze','POST',{minutes});toast(minutes?`Alert snoozed for ${minutes/60} h`:'Alert is active again');await loadAll(true)}
+  catch(e){toast(e.message,true)}
+}
+function showTalk(e){$('dTalk').innerHTML=(e.comments||[]).map(c=>`<div>${esc(c.text)}<br><small>${esc(c.by)} · ${fmtDT(parseDate(c.timestamp))}</small></div>`).join('')||'<div><small>No comment yet</small></div>'}
+$('dForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{showTalk(await send('/alert-events/'+encodeURIComponent(detailId)+'/comments','POST',{text:$('dText').value}));$('dText').value=''}
+  catch(err){toast(err.message,true)}
+};
+
+// Discord
+async function loadDiscord(){
+  try{
+    const d=await get('/alerts/notifications');
+    $('discord').innerHTML=d.discord?`<b>Discord is connected.</b> New alerts of severity ${esc(d.min_severity)} or above are sent.`:'<b>Discord is not connected.</b> Add DISCORD_WEBHOOK_URL to the .env file to receive alerts.';
+    $('discordTest').hidden=!d.discord;
+  }catch(e){$('discord').textContent='Notification settings unavailable'}
+}
+$('discordTest').onclick=async()=>{
+  $('discordTest').disabled=true;
+  try{toast((await send('/alerts/notifications/test','POST')).message)}catch(e){toast(e.message,true)}
+  $('discordTest').disabled=false;
+};
 function go(n){page=n;renderTable()}
 async function openAlert(id){
     try{
@@ -433,9 +599,10 @@ async function openAlert(id){
         <br><b>Window:</b> ${esc(e.window_minutes)} minutes
         <br><br><b>Status history:</b><br>
         ${history.length?history.map(h=>
-            esc(label(slab(h)))+' — '+fmtDT(parseDate(h.timestamp))
+            esc(label({acknowledged:'investigating',active:'open'}[h.status]||h.status))+(h.by?' by '+esc(h.by):'')+' — '+fmtDT(parseDate(h.timestamp))
         ).join('<br>'):'No status changes recorded'}
     `;
+    showTalk(e);detailId=id;$('dText').value='';
     if(!$('dlgDet').open)$('dlgDet').showModal();
     }catch(error){
         toast('Unable to load details: '+error.message,true);
@@ -627,7 +794,7 @@ function exportCSV(){
     toast(num(view.length)+' alerts exported');
 }
 
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;page=1;$('fSt').value='';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('filters').style.display=tab==='rules'?'none':'flex';renderTable()});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;page=1;$('fSt').value='';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('filters').style.display=tab==='rules'?'none':'flex';$('ruleBar').classList.toggle('on',tab==='rules');if(tab==='rules')loadDiscord();renderTable()});
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{range=b.dataset.r;document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));drawActivity()});
 
 document.querySelector('.bell').onclick=()=>{

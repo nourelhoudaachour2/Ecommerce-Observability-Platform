@@ -1,8 +1,9 @@
 import hashlib
 import json
 import logging
+import re
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from collections import defaultdict
 
 from elasticsearch import Elasticsearch, helpers
@@ -29,8 +30,14 @@ META_FIELDS = {
     "type",
     "severity",
     "threshold",
-    "window_minutes"
+    "window_minutes",
+    "pattern",
+    "cooldown_minutes"
 }
+
+RULE_TYPES = {"match", "error_rate", "pattern", "silence"}
+ALL_SERVICES = "all-services"
+MAX_PATTERN = 200
 
 
 def parse_timestamp(value):
@@ -82,7 +89,7 @@ def validate_condition(condition):
 
     rule_type = condition.get("type", "match")
 
-    if rule_type not in {"match", "error_rate"}:
+    if not isinstance(rule_type, str) or rule_type not in RULE_TYPES:
         raise ValueError("Unsupported rule type")
 
     threshold = condition.get("threshold", 1)
@@ -92,6 +99,23 @@ def validate_condition(condition):
 
     if rule_type == "error_rate" and threshold > 100:
         raise ValueError("Error rate cannot exceed 100")
+
+    cooldown = condition.get("cooldown_minutes", 0)
+
+    if type(cooldown) is not int or not 0 <= cooldown <= 1440:
+        raise ValueError("Invalid cooldown_minutes")
+
+    if rule_type == "pattern":
+        pattern = condition.get("pattern")
+        if not isinstance(pattern, str) or not 1 <= len(pattern) <= MAX_PATTERN:
+            raise ValueError("A text pattern is required (200 characters maximum)")
+        try:
+            re.compile(pattern)
+        except re.error as error:
+            raise ValueError(f"Invalid text pattern: {error}") from error
+
+    if rule_type == "silence" and set(condition) & (FILTER_FIELDS - {"service"}):
+        raise ValueError("A missing logs rule accepts only a service")
 
     if rule_type == "match":
         if not set(condition).intersection(FILTER_FIELDS):
@@ -159,7 +183,7 @@ def is_error(log):
     status = log.get("status_code")
 
     return (
-        log.get("level") == "ERROR"
+        log.get("level") in ("ERROR", "CRITICAL")
         or (
             type(status) is int
             and status >= 500
@@ -167,191 +191,179 @@ def is_error(log):
     )
 
 
-def evaluate_alerts(es_url, db):
-    es = Elasticsearch([es_url])
+def read_logs(es, since=None):
+    """Logs avec leur date lue ; seulement ceux d'apres `since` si elle est donnee."""
+    query = {"range": {"timestamp": {"gte": since.isoformat()}}} if since else {"match_all": {}}
+    logs, invalid = [], 0
+    for hit in helpers.scan(
+        es, index=INDEX, query={"query": query}, size=1000, request_timeout=60
+    ):
+        log = dict(hit["_source"])
+        try:
+            log["_timestamp"] = parse_timestamp(log.get("timestamp"))
+        except (ValueError, TypeError, OverflowError):
+            invalid += 1
+            continue
+        log["_log_id"] = hit["_id"]
+        logs.append(log)
+    return logs, invalid
 
-    rules = list(
-        db.alerts.find({"enabled": True})
-    )
 
-    collection = db.alert_events
+def find_silence(rule, es, window, now):
+    """Aucun log depuis `window` minutes : une alerte, datee du dernier log recu."""
+    service = rule["condition"].get("service")
+    query = {"range": {"timestamp": {"lte": now.isoformat()}}}
+    if service:
+        query = {"bool": {"filter": [query, {"term": {"service": service}}]}}
+    hits = es.search(
+        index=INDEX, size=1, query=query, sort=[{"timestamp": "desc"}], source=["timestamp"]
+    )["hits"]["hits"]
+    if not hits:
+        return []
+    last = parse_timestamp(hits[0]["_source"]["timestamp"])
+    minutes = int((now - last).total_seconds() // 60)
+    if minutes < window:
+        return []
+    log = {"_timestamp": last, "_log_id": hits[0]["_id"]}
+    return [(service or ALL_SERVICES, last, [log], minutes, "minutes without logs")]
 
-    collection.create_index(
-        "fingerprint", unique=True
-    )
 
-    collection.create_index([
-        ("status", 1),
-        ("last_seen", -1)
-    ])
+def find_matches(rule, logs, window, threshold, rule_type):
+    """Groupes de logs, par service et par fenetre de temps, qui depassent le seuil."""
+    condition = rule["condition"]
+    pattern = re.compile(condition["pattern"], re.I) if rule_type == "pattern" else None
+    groups = defaultdict(list)
+    for log in logs:
+        if not matches_condition(log, condition):
+            continue
+        if pattern and not pattern.search(str(log.get("message") or "")[:1000]):
+            continue
+        groups[log.get("service") or "unknown", get_window(log["_timestamp"], window)].append(log)
 
-    collection.create_index([
-        ("severity", 1),
-        ("service", 1)
-    ])
-
-    logs = []
-    invalid_logs = 0
-
-    try:
-        for hit in helpers.scan(
-            es,
-            index=INDEX,
-            query={"query": {"match_all": {}}},
-            size=1000,
-            request_timeout=60
-        ):
-            log = dict(hit["_source"])
-
-            try:
-                log["_timestamp"] = parse_timestamp(
-                    log.get("timestamp")
-                )
-            except (ValueError, TypeError, OverflowError):
-                invalid_logs += 1
+    found = []
+    for (service, bucket), group in groups.items():
+        if rule_type == "error_rate":
+            # Trop peu de logs donneraient un taux trompeur
+            if len(group) < 10:
                 continue
+            matched = [log for log in group if is_error(log)]
+            observed, unit = len(matched) / len(group) * 100, "percent"
+            if observed <= threshold:
+                continue
+        else:
+            matched, observed, unit = group, len(group), "occurrences"
+            if observed < threshold:
+                continue
+        matched.sort(key=lambda log: (log["_timestamp"], log["_log_id"]))
+        found.append((service, bucket, matched, observed, unit))
+    return sorted(found, key=lambda item: item[1], reverse=True)
 
-            log["_log_id"] = hit["_id"]
-            logs.append(log)
 
+def find_alerts(rule, logs, es, now):
+    """Alertes d'une regle, les plus recentes d'abord ; ValueError si elle est invalide."""
+    condition = rule.get("condition", {})
+    window, threshold, severity, rule_type = validate_condition(condition)
+    found = (
+        find_silence(rule, es, window, now) if rule_type == "silence"
+        else find_matches(rule, logs, window, threshold, rule_type)
+    )
+    identity = {k: v for k, v in condition.items() if k != "cooldown_minutes"}
+    alerts = []
+    for service, bucket, matched, observed, unit in found:
+        key = json.dumps({
+            "rule_id": str(rule["_id"]),
+            "condition": identity,
+            "service": service,
+            "window": bucket.isoformat()
+        }, sort_keys=True)
+        alerts.append({
+            "fingerprint": hashlib.sha256(key.encode()).hexdigest(),
+            "rule_id": str(rule["_id"]),
+            "rule_name": rule["name"],
+            "service": service,
+            "severity": severity,
+            "message": f"{rule['name']} detected in {service}: {round(observed, 2)} {unit}",
+            "condition": condition,
+            "occurrences": len(matched),
+            "observed_value": round(observed, 2),
+            "threshold": window if rule_type == "silence" else threshold,
+            "unit": unit,
+            "window_minutes": window,
+            "window_start": bucket,
+            "first_seen": matched[0]["_timestamp"],
+            "last_seen": matched[-1]["_timestamp"],
+            "sample_log_ids": [log["_log_id"] for log in matched[-20:]],
+            "source": INDEX,
+            "updated_at": now
+        })
+    return alerts
+
+
+def outside_cooldown(alerts, minutes, collection, now):
+    """Pendant le repos d'une regle, garde l'alerte en cours et n'en cree pas d'autre."""
+    kept, used = [], set()
+    for alert in alerts:
+        known = collection.find_one({"fingerprint": alert["fingerprint"]}, {"_id": 1})
+        if not known:
+            recent = collection.find_one({
+                "rule_id": alert["rule_id"], "service": alert["service"],
+                "created_at": {"$gte": now - timedelta(minutes=minutes)},
+            }, {"_id": 1})
+            if recent or alert["service"] in used:
+                continue
+        used.add(alert["service"])
+        kept.append(alert)
+    return kept
+
+
+def preview_rule(es_url, condition, days=7):
+    """Ce que la regle aurait donne sur les derniers jours, sans rien enregistrer."""
+    now = datetime.now(timezone.utc)
+    rule = {"_id": "preview", "name": "Preview", "condition": condition}
+    validate_condition(condition)
+    es = Elasticsearch([es_url])
+    try:
+        logs = []
+        if condition.get("type") != "silence":
+            logs, _ = read_logs(es, now - timedelta(days=days))
+        return find_alerts(rule, logs, es, now), len(logs)
     finally:
         es.transport.close()
 
-    operations = []
-    invalid_rules = []
-    matched_rules = 0
+
+def evaluate_alerts(es_url, db, recent_hours=None):
+    """Evalue les regles actives sur tous les logs, ou sur les dernieres heures seulement."""
     now = datetime.now(timezone.utc)
+    es = Elasticsearch([es_url])
+    rules = list(db.alerts.find({"enabled": True}))
+    collection = db.alert_events
+    collection.create_index("fingerprint", unique=True)
+    collection.create_index([("status", 1), ("last_seen", -1)])
+    collection.create_index([("severity", 1), ("service", 1)])
 
-    for rule in rules:
-        condition = rule.get("condition", {})
-
-        try:
-            window, threshold, severity, rule_type = (
-                validate_condition(condition)
-            )
-        except ValueError as error:
-            invalid_rules.append({
-                "rule": rule.get("name"),
-                "error": str(error)
-            })
-            continue
-
-        groups = defaultdict(list)
-
-        for log in logs:
-            if not matches_condition(log, condition):
+    operations, invalid_rules, matched_rules = [], [], 0
+    try:
+        since = now - timedelta(hours=recent_hours) if recent_hours else None
+        logs, invalid_logs = read_logs(es, since)
+        for rule in rules:
+            try:
+                alerts = find_alerts(rule, logs, es, now)
+            except ValueError as error:
+                invalid_rules.append({"rule": rule.get("name"), "error": str(error)})
                 continue
-
-            service = log.get("service") or "unknown"
-
-            bucket = get_window(
-                log["_timestamp"], window
-            )
-
-            groups[(service, bucket)].append(log)
-
-        rule_triggered = False
-
-        for (service, bucket), group in groups.items():
-
-            if rule_type == "error_rate":
-                matched = [
-                    log for log in group
-                    if is_error(log)
-                ]
-
-                # Avoid misleading rates from tiny samples.
-                if len(group) < 10:
-                    continue
-
-                observed = (
-                    len(matched) / len(group)
-                ) * 100
-
-                if observed <= threshold:
-                    continue
-
-                unit = "percent"
-
-            else:
-                matched = group
-                observed = len(matched)
-                unit = "occurrences"
-
-                if observed < threshold:
-                    continue
-
-            if not matched:
-                continue
-
-            matched.sort(
-                key=lambda log: (
-                    log["_timestamp"],
-                    log["_log_id"]
-                )
-            )
-
-            identity = json.dumps({
-                "rule_id": str(rule["_id"]),
-                "condition": condition,
-                "service": service,
-                "window": bucket.isoformat()
-            }, sort_keys=True)
-
-            fingerprint = hashlib.sha256(
-                identity.encode()
-            ).hexdigest()
-
-            first = matched[0]
-            last = matched[-1]
-
-            message = (
-                f"{rule['name']} detected in {service}: "
-                f"{round(observed, 2)} {unit}"
-            )
-
-            document = {
-                "rule_id": str(rule["_id"]),
-                "rule_name": rule["name"],
-                "service": service,
-                "severity": severity,
-                "message": message,
-                "condition": condition,
-                "occurrences": len(matched),
-                "observed_value": round(observed, 2),
-                "threshold": threshold,
-                "unit": unit,
-                "window_minutes": window,
-                "window_start": bucket,
-                "first_seen": first["_timestamp"],
-                "last_seen": last["_timestamp"],
-                "sample_log_ids": [
-                    log["_log_id"]
-                    for log in matched[-20:]
-                ],
-                "source": INDEX,
-                "updated_at": now
-            }
-
-            operations.append(
-                UpdateOne(
-                    {"fingerprint": fingerprint},
-                    {
-                        "$set": document,
-                        "$setOnInsert": {
-                            "fingerprint": fingerprint,
-                            "status": "active",
-                            "created_at": now
-                        }
-                    },
-                    upsert=True
-                )
-            )
-
-            rule_triggered = True
-
-        if rule_triggered:
-            matched_rules += 1
+            cooldown = rule["condition"].get("cooldown_minutes", 0)
+            if cooldown:
+                alerts = outside_cooldown(alerts, cooldown, collection, now)
+            matched_rules += bool(alerts)
+            for alert in alerts:
+                # La gravite n'est ecrite qu'a la creation : l'escalade peut l'augmenter
+                first = {"severity": alert.pop("severity"), "status": "active", "created_at": now}
+                operations.append(UpdateOne(
+                    {"fingerprint": alert["fingerprint"]},
+                    {"$set": alert, "$setOnInsert": first}, upsert=True
+                ))
+    finally:
+        es.transport.close()
 
     created = 0
     updated = 0

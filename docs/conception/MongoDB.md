@@ -10,6 +10,7 @@ Base : `logs_platform`. Les logs restent dans Elasticsearch ; MongoDB garde ce q
 | `dashboards` | dashboard personnalisé de chaque utilisateur | webapp |
 | `alerts` | règles d'alerte | webapp |
 | `alert_events` | alertes déclenchées | alert-worker, ml-worker, webapp |
+| `notification_state` | date de mise en service des notifications | alert-worker |
 | `anomalies` | anomalies détectées | ml-worker |
 | `log_patterns` | groupes de messages similaires | ml-worker |
 | `forecasts` | prédiction des erreurs (un seul document) | ml-worker |
@@ -91,6 +92,8 @@ Index unique : `email`.
 ```
 
 ## alerts
+Types de règle : `match` (nombre de logs), `error_rate`, `pattern` (texte, expression régulière) et `silence` (absence de logs). `cooldown_minutes` fixe le repos après une alerte.
+
 `condition` change selon la règle : c'est l'intérêt d'une base sans schéma fixe.
 ```json
 {
@@ -126,7 +129,12 @@ Index : `fingerprint` unique, (`status`, `last_seen`), (`severity`, `service`).
   "sample_log_ids": ["identifiants Elasticsearch, 20 au maximum"],
   "source": "logs-ecommerce",
   "status": "active | acknowledged | resolved",
-  "status_history": [{ "status": "resolved", "timestamp": "2026-12-30T10:00:00+00:00" }],
+  "status_history": [{ "status": "resolved", "timestamp": "2026-12-30T10:00:00+00:00", "by": "Analyste" }],
+  "comments": [{ "text": "Gateway restarted", "by": "Analyste", "timestamp": "2026-12-30T09:58:00+00:00" }],
+  "snoozed_until": "Date ou null",
+  "escalation_level": 2,
+  "notified": true,
+  "notified_at": "Date",
   "created_at": "Date",
   "updated_at": "Date"
 }

@@ -21,7 +21,7 @@
 .userMenu a:hover,.userMenu button:hover{background:#f9f9f2}.userMenu form{margin:0}
 {% if current_user.role == 'viewer' %}
 /* Lecture seule : le serveur refuse aussi ces actions */
-#upload,#start,#drop button,.del,.ab.inv,.ab.res,.ab.reo,[onclick="runDetection()"],[data-act="del"]{display:none!important}
+#upload,#start,#drop button,.del,.ab.inv,.ab.res,.ab.reo,.ab.sno,.manage,[onclick="runDetection()"],[data-act="del"]{display:none!important}
 #drop{pointer-events:none;opacity:.55}
 {% endif %}
 </style>
