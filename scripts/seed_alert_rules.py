@@ -11,6 +11,9 @@ AUTH = "Basic " + base64.b64encode(
     f"{os.getenv('NEXORA_EMAIL', '')}:{os.getenv('NEXORA_PASSWORD', '')}".encode()
 ).decode()
 
+# Une regle se declenche a partir de 3 logs en une heure, pour eviter une alerte par erreur isolee
+REPEATED = {"threshold": 3, "window_minutes": 60}
+
 RULES = [
     ("Server Error", "Detect HTTP 500 errors",
      {"status_code": 500, "severity": "critical"}),
@@ -29,8 +32,8 @@ RULES = [
      {"status_code": 502, "severity": "critical"}),
 
     ("High Error Rate", "Detect abnormal error rates",
-     {"type": "error_rate", "threshold": 5,
-      "window_minutes": 5, "severity": "high"}),
+     {"type": "error_rate", "threshold": 20,
+      "window_minutes": 60, "severity": "high"}),
 
     ("Slow Response", "Detect excessive response times",
      {"response_time_ms": {"gt": 500},
@@ -88,7 +91,7 @@ def main():
         payload = {
             "name": name,
             "description": description,
-            "condition": condition,
+            "condition": {**REPEATED, **condition},
             "enabled": True
         }
 

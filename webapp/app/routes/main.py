@@ -1,7 +1,7 @@
 import time
 
 from elasticsearch import Elasticsearch
-from flask import Blueprint, current_app, jsonify, render_template
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
 
 from ..health import check_all
 
@@ -19,7 +19,12 @@ def index():
     responses:
       200:
         description: Application opérationnelle
+      302:
+        description: Un navigateur est envoyé vers le dashboard
     """
+    formats = ["application/json", "text/html"]
+    if request.accept_mimetypes.best_match(formats, default=formats[0]) == "text/html":
+        return redirect(url_for("main.dashboard"))
     return jsonify(
         service="ecommerce-observability-platform",
         status="running",

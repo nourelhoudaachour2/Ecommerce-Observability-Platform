@@ -53,3 +53,11 @@ def test_footer_and_mobile_menu_on_every_page(client, path):
     page = client.get(path).data
     assert page.count(b'class="page-footer"') == 1
     assert page.count(b'id="menuButton"') == 1
+
+
+def test_home_address_opens_the_dashboard():
+    client = create_app().test_client()
+    page = client.get("/", headers={"Accept": "text/html"})
+    assert page.status_code == 302
+    assert page.location.endswith("/dashboard")
+    assert client.get("/").json["status"] == "running"
