@@ -1,4 +1,4 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from app import create_app
 
 
@@ -121,4 +121,3 @@ def test_health_endpoint_degraded(mock_check):
 
     assert response.status_code == 503
     assert response.json["status"] == "degraded"
-

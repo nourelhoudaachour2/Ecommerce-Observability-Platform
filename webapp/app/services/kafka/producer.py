@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 _producer = None
 _lock = Lock()
 
+
 def get_producer():
     global _producer
 

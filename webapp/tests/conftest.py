@@ -4,6 +4,22 @@ import pytest
 
 from app import create_app
 
+# mongomock ne connait pas encore l'option "sort" ajoutee par les versions recentes de pymongo
+_add_update = mongomock.collection.BulkOperationBuilder.add_update
+
+
+def _add_update_without_sort(self, *args, sort=None, **kwargs):
+    return _add_update(self, *args, **kwargs)
+
+
+mongomock.collection.BulkOperationBuilder.add_update = _add_update_without_sort
+
+
+@pytest.fixture(autouse=True)
+def database_in_memory(monkeypatch):
+    """Aucun test unitaire ne touche la vraie base MongoDB."""
+    monkeypatch.setattr("app.MongoClient", mongomock.MongoClient)
+
 
 @pytest.fixture(autouse=True)
 def open_access(request, monkeypatch):

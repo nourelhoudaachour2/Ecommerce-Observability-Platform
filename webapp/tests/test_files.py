@@ -62,6 +62,8 @@ def test_file_not_found(client):
 
     assert response.status_code == 404
     assert response.json["error"] == "File not found"
+
+
 def test_delete_file(client):
     test_client, db = client
 

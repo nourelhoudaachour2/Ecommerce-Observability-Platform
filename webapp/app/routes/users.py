@@ -10,7 +10,9 @@ bp = Blueprint("users", __name__)
 
 
 def serialize(document):
-    date = lambda value: value.isoformat() if value else None
+    def date(value):
+        return value.isoformat() if value else None
+
     return {
         "id": str(document["_id"]),
         "email": document["email"],

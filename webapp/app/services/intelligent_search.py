@@ -2,6 +2,7 @@
 Reusable intelligent search helpers for NEXORA.
 """
 
+
 def fuzzy_text_query(query, fields):
     """
     Build an Elasticsearch fuzzy multi-field search.

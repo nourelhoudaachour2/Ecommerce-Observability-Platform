@@ -59,6 +59,8 @@ def test_unsupported_format(client):
         "/upload", data=data, content_type="multipart/form-data"
     )
     assert response.status_code == 415
+
+
 def test_upload_valid_txt(client):
     content = b"Payment accepted\nPayment declined\n"
     data = {"file": (io.BytesIO(content), "logs.txt")}

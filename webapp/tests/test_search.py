@@ -45,6 +45,8 @@ def test_invalid_sort():
     response = client.get("/logs?sort=invalid")
 
     assert response.status_code == 400
+
+
 @patch("app.routes.search.Elasticsearch")
 def test_advanced_search(mock_es):
     mock_es.return_value.search.return_value = {
@@ -96,6 +98,8 @@ def test_advanced_search_invalid_pagination():
     )
 
     assert response.status_code == 400
+
+
 @patch("app.routes.search.helpers.scan")
 def test_export_logs_csv(mock_scan):
     mock_scan.return_value = iter([{
@@ -139,6 +143,8 @@ def test_export_logs_invalid_json():
     )
 
     assert response.status_code == 400
+
+
 @patch("app.routes.search.Elasticsearch")
 def test_get_log(mock_es):
     mock_es.return_value.get.return_value = {

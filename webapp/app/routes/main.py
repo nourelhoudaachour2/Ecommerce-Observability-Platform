@@ -1,4 +1,8 @@
-from flask import Blueprint, current_app, jsonify, render_template, render_template, render_template
+import time
+
+from elasticsearch import Elasticsearch
+from flask import Blueprint, current_app, jsonify, render_template
+
 from ..health import check_all
 
 bp = Blueprint("main", __name__)
@@ -43,19 +47,14 @@ def health():
     )
 
 
-
-
 @bp.route("/upload-files", methods=["GET"])
 def upload_page():
     return render_template("upload_files.html")
 
+
 @bp.route("/dashboard", methods=["GET"])
 def dashboard():
     return render_template("dashboard.html")
-
-
-import time
-from elasticsearch import Elasticsearch
 
 
 def _timed(fn):
@@ -205,8 +204,6 @@ def simulator_batch():
     import random
     from datetime import datetime, timezone
     from flask import request, jsonify, current_app
-    from elasticsearch import Elasticsearch, helpers
-    from app.es_errors import ElasticsearchException
 
     services_allowed = [
         "auth-service", "catalog-service", "cart-service",
