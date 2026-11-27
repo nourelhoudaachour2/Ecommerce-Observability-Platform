@@ -16,6 +16,9 @@ def create_app():
     Swagger(app)
 
     from .routes.main import bp as main_bp
+    from .routes.upload import bp as upload_bp
+
     app.register_blueprint(main_bp)
+    app.register_blueprint(upload_bp)
 
     return app
