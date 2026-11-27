@@ -3,3 +3,4 @@ gunicorn==22.0.0
 elasticsearch==7.17.9
 pymongo==4.8.0
 redis==5.0.8
+flasgger==0.9.7.1
