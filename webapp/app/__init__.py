@@ -36,4 +36,6 @@ def create_app():
     app.register_blueprint(search_bp)
     app.register_blueprint(stats_bp)
     app.register_blueprint(alerts_bp)
+    from .routes.metadata import bp as metadata_bp
+    app.register_blueprint(metadata_bp)
     return app

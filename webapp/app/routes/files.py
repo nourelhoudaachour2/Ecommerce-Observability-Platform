@@ -1,0 +1,124 @@
+
+from pathlib import Path
+
+from flask import Blueprint, current_app, jsonify, send_file
+from pymongo.errors import PyMongoError
+from werkzeug.utils import secure_filename
+
+bp = Blueprint("files", __name__)
+
+ALLOWED_EXTENSIONS = {"csv", "json", "txt", "log"}
+
+
+def get_upload_path(file_id, extension):
+    if extension not in ALLOWED_EXTENSIONS:
+        return None
+
+    upload_dir = Path(
+        current_app.config.get("UPLOAD_FOLDER", "/app/uploads")
+    ).resolve()
+
+    path = (upload_dir / f"{file_id}.{extension}").resolve()
+
+    if path.parent != upload_dir:
+        return None
+
+    return path
+
+
+@bp.route("/files", methods=["GET"])
+def list_files():
+    try:
+        db = current_app.extensions["mongo_db"]
+
+        records = list(
+            db.uploads.find({}, {"_id": 0}).sort("uploaded_at", -1)
+        )
+
+        for record in records:
+            if record.get("uploaded_at"):
+                record["uploaded_at"] = record["uploaded_at"].isoformat()
+
+        return jsonify(count=len(records), files=records), 200
+
+    except PyMongoError:
+        current_app.logger.exception("MongoDB list files failed")
+        return jsonify(error="Database unavailable"), 503
+
+
+@bp.route("/files/<file_id>", methods=["GET"])
+def get_file(file_id):
+    try:
+        record = current_app.extensions["mongo_db"].uploads.find_one(
+            {"file_id": file_id},
+            {"_id": 0}
+        )
+
+        if not record:
+            return jsonify(error="File not found"), 404
+
+        if record.get("uploaded_at"):
+            record["uploaded_at"] = record["uploaded_at"].isoformat()
+
+        return jsonify(record), 200
+
+    except PyMongoError:
+        current_app.logger.exception("MongoDB get file failed")
+        return jsonify(error="Database unavailable"), 503
+
+
+@bp.route("/files/<file_id>/download", methods=["GET"])
+def download_file(file_id):
+    try:
+        db = current_app.extensions["mongo_db"]
+        metadata = db.uploads.find_one({"file_id": file_id})
+
+        if not metadata:
+            return jsonify(error="File not found"), 404
+
+        extension = metadata.get("format", "").lower()
+        path = get_upload_path(file_id, extension)
+
+        if not path or not path.is_file():
+            return jsonify(error="Stored file not found"), 404
+
+        return send_file(
+            path,
+            as_attachment=True,
+            download_name=secure_filename(metadata["filename"])
+        )
+
+    except PyMongoError:
+        current_app.logger.exception("MongoDB download lookup failed")
+        return jsonify(error="Database unavailable"), 503
+
+
+@bp.route("/files/<file_id>", methods=["DELETE"])
+def delete_file(file_id):
+    try:
+        db = current_app.extensions["mongo_db"]
+        metadata = db.uploads.find_one({"file_id": file_id})
+
+        if not metadata:
+            return jsonify(error="File not found"), 404
+
+        extension = metadata.get("format", "").lower()
+        path = get_upload_path(file_id, extension)
+
+        if not path:
+            return jsonify(error="Invalid stored file format"), 400
+
+        if path.exists():
+            path.unlink()
+
+        db.uploads.delete_one({"file_id": file_id})
+
+        return "", 204
+
+    except PyMongoError:
+        current_app.logger.exception("MongoDB delete failed")
+        return jsonify(error="Database unavailable"), 503
+
+    except OSError:
+        current_app.logger.exception("File deletion failed")
+        return jsonify(error="Unable to delete file"), 500

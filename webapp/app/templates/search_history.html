@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search History · Nexora</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+html{font-size:clamp(9px,min(.9vw,1.6vh),22px)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#f5f6fc;color:#111a3a;font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:24rem;background:radial-gradient(60% 100% at 55% 0%,rgba(167,139,250,.30),transparent 72%);pointer-events:none;z-index:0}
+.ic{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar{position:fixed;inset:0 auto 0 0;width:16.5rem;overflow:hidden;background:linear-gradient(180deg,#0b1240 0%,#0f1860 55%,#1c1a7a 100%);color:#fff;padding:1.6rem 1.1rem 1.2rem;display:flex;flex-direction:column;z-index:2}
+.sidebar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 340' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d28d9' stop-opacity='0'/><stop offset='1' stop-color='%238b5cf6' stop-opacity='.55'/></linearGradient></defs><path d='M0 170C60 110 120 250 240 150V340H0Z' fill='url(%23g)'/><path d='M0 230C80 170 150 300 240 210V340H0Z' fill='%236d28d9' fill-opacity='.25'/><path d='M0 120C70 70 130 190 240 100' fill='none' stroke='%23a78bfa' stroke-opacity='.35' stroke-width='1.5'/></svg>") no-repeat bottom/100% 100%}
+.sidebar>*{position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.8rem;font-weight:800;letter-spacing:.02em;margin:0 0 1.9rem .4rem}
+.logo svg{width:2rem;height:2rem}
+.mt{font-size:.82rem;font-weight:700;letter-spacing:.06em;color:#9aa6d6;margin:1.6rem 0 .6rem .5rem}
+.mt.first{margin-top:0}
+.nav{display:flex;align-items:center;gap:.95rem;color:#e8ecff;text-decoration:none;padding:.8rem .95rem;border-radius:.8rem;font-weight:600;font-size:1.08rem;margin:.2rem 0;transition:background .15s}
+.nav:hover{background:rgba(255,255,255,.09)}
+.nav.active{background:linear-gradient(135deg,#6d4bf5,#4f3fe0);box-shadow:0 .3rem .9rem rgba(99,70,240,.45)}
+.user{margin-top:auto;display:flex;align-items:center;gap:.85rem;padding:.85rem;border-radius:.9rem;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.06)}
+.user b{display:block;font-size:1rem}
+.user small{font-size:.85rem;color:#b3bde6}
+html{font-size:calc((100vw - 17px) / 104.5)}
+body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto;background:#f5f5fd}
+.sidebar{width:14.1875rem;padding:1.6rem .95rem 1.9rem;overflow-y:auto;background:linear-gradient(180deg,#121747,#131a52 60%,#11164a)}
+.sidebar::before{height:17rem;bottom:3rem;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 227 270' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%237c3aed' stop-opacity='.65'/><stop offset='1' stop-color='%237c3aed' stop-opacity='0'/></linearGradient></defs><path d='M0 90C80 80 120 180 227 140V230C140 250 80 140 0 170Z' fill='url(%23g)'/><path d='M0 95C80 85 120 185 227 145' fill='none' stroke='%23a78bfa' stroke-opacity='.5'/></svg>") no-repeat bottom/100% 100%}
+.logo{font-size:1.45rem;margin:0 0 2.1rem .6rem;gap:.7rem}
+.logo svg{width:1.6rem;height:1.6rem}
+.mt{font-size:.75rem;margin:1.7rem 0 .75rem .75rem}
+.mt.first{margin-top:0}
+.nav{white-space:nowrap;font-size:.9rem;height:2.35rem;padding:0 1rem;margin:0 0 .28rem;gap:.95rem;border-radius:.55rem;flex:none}
+.user{padding:.75rem .9rem;flex:none}
+.user b{font-size:.9rem}
+.user small{font-size:.78rem}
+body{background:#fff}
+body::before{display:none}
+/* ===== SEARCH HISTORY ===== */
+.ui{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.um{margin-left:14.1875rem;padding:0 1.5rem 1.5rem 1.25rem;min-height:100vh;font-size:.9rem;color:#14122b}
+.ut{display:flex;align-items:center;gap:1.4rem;height:6.4rem}
+.ut .tt{flex:1;display:flex;align-items:center;gap:.9rem}
+.ut .tt .ui{width:2.2rem;height:2.2rem;color:#5b2be0}
+.ut h1{font-size:2.05rem;font-weight:800;line-height:1.1}
+.usub{font-size:1rem;color:#6b6885}
+.udate{display:flex;gap:.5rem;align-items:center;font-size:.84rem;font-weight:700}
+.upill{background:#e9f9ef;border:1px solid #9be0b8;color:#0f9d58;padding:0 1.1rem;height:2.4rem;display:flex;align-items:center;border-radius:999px;font-size:.81rem;font-weight:700}
+.upill::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor;margin-right:.5rem}
+.upill.bad{background:#fdecef;border-color:#f3a6b2;color:#e5384f}
+.ubtn{background:linear-gradient(90deg,#5b2be0,#7c4dff);color:#fff;border:0;border-radius:.7rem;height:2.4rem;padding:0 1.2rem;font-weight:700;font-size:.88rem;font-family:inherit;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 .4rem .9rem rgba(91,43,224,.28)}
+.uc{background:#fff;border:1px solid #e6e2f5;border-radius:.9rem;padding:.9rem 1.1rem;min-width:0}
+.uth{display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem}
+.uth .ui{width:1.4rem;height:1.4rem;color:#5b2be0}
+.uth b{font-size:1.05rem;font-weight:800;flex:1}
+.uth select{width:auto;height:2rem;font-size:.78rem}
+/* KPI */
+.uk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9rem;margin-bottom:1rem}
+.ukc{border:1px solid;border-radius:.9rem;padding:.9rem 1rem;display:flex;gap:.8rem;align-items:flex-start;min-width:0}
+.ukc.a{background:linear-gradient(180deg,#f3effe,#f9f7ff);border-color:#e4dbfa}
+.ukc.b{background:linear-gradient(180deg,#ecf3ff,#f6f9ff);border-color:#d9e6fb}
+.ukc.c{background:linear-gradient(180deg,#fff0f2,#fff8f9);border-color:#fbd3da}
+.ukc.d{background:linear-gradient(180deg,#eafaf0,#f5fcf8);border-color:#cdeedb}
+.ukc.e{background:linear-gradient(180deg,#fff1e6,#fff8f2);border-color:#fbdcc2}
+.ukc i{width:2.4rem;height:2.4rem;border-radius:.7rem;background:#fff;display:grid;place-items:center;box-shadow:0 .1rem .4rem rgba(20,18,43,.08);flex:none}
+.ukc i .ui{width:1.3rem;height:1.3rem}
+.ukc div{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.ukc b{font-size:1.7rem;font-weight:800;line-height:1.1}
+.ukc span{font-size:.78rem;color:#3b3857;font-weight:600}
+.ukc em{font-style:normal;font-size:.72rem;font-weight:700;padding:.22rem .8rem;border-radius:999px;margin-top:.45rem;align-self:flex-start}
+.ukc.a em{background:#e6defe;color:#6a3cf0}.ukc.b em{background:#d8e6ff;color:#2b5fd9}
+.ukc.c em{background:#ffd9df;color:#d52e4b}.ukc.d em{background:#d2f5e0;color:#0f7a45}.ukc.e em{background:#ffe3cb;color:#c2410c}
+/* grille */
+.ug2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:1rem;margin-bottom:1rem;align-items:start}
+.ucol{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.ufl{display:flex;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap}
+select,.usearch input{height:2.3rem;padding:0 .8rem;border:1.5px solid #e0dcf5;border-radius:.65rem;font-weight:600;font-size:.82rem;font-family:inherit;background:#fff;color:#14122b}
+.usearch{position:relative;flex:1;min-width:14rem}.usearch input{width:100%;padding-left:2.2rem}
+.usearch .ui{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:#5b2be0;width:1rem;height:1rem}
+.tw{overflow-x:auto}
+.ut2{width:100%;border-collapse:collapse;min-width:44rem}
+.ut2 th{background:#f6f4fc;font-size:.74rem;text-align:left;padding:0 .8rem;height:2rem;font-weight:800;white-space:nowrap}
+.ut2 th:first-child{border-radius:.5rem 0 0 .5rem}.ut2 th:last-child{border-radius:0 .5rem .5rem 0}
+.ut2 th.srt{cursor:pointer}
+.ut2 td{padding:0 .8rem;height:2.75rem;font-size:.82rem;font-weight:600;border-bottom:1px solid #f1eefa}
+.ut2 tr:last-child td{border-bottom:0}
+.uq{font-weight:800;max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:none;border:0;font-family:inherit;font-size:inherit;color:#14122b;padding:0;text-align:left}
+.uq:hover{color:#5b2be0}
+.uchip2{display:inline-block;padding:.2rem .65rem;border-radius:999px;font-size:.72rem;font-weight:700;margin-right:.3rem;background:#eef0f4;color:#475569;white-space:nowrap}
+.uchip2.sv{background:#ece6ff;color:#6a3cf0}
+.uchip2.lv-error,.uchip2.lv-critical{background:#ffe1e6;color:#e11d48}
+.uchip2.lv-info{background:#dbeafe;color:#2563eb}
+.uchip2.lv-debug{background:#d7f5e3;color:#15803d}
+.uchip2.lv-warn,.uchip2.lv-warning{background:#ffedd5;color:#c2410c}
+.ustate{display:inline-flex;gap:.4rem;align-items:center;background:#dff7e6;color:#0f9d58;border-radius:999px;padding:.25rem .8rem;font-weight:800;font-size:.74rem;white-space:nowrap}
+.ustate.zero{background:#ffeedd;color:#c2410c}
+.uacts{display:flex;gap:.8rem}
+.uacts button{background:none;border:0;cursor:pointer;color:#5b2be0;padding:0}
+.uacts button.on .ui{fill:currentColor}
+.uacts .del{color:#e5384f}
+.uempty{text-align:center;color:#6b6885;padding:1.6rem}
+.upg{display:flex;align-items:center;justify-content:space-between;margin-top:.8rem;font-size:.8rem;color:#6b6885;font-weight:600;flex-wrap:wrap;gap:.5rem}
+.upg div{display:flex;gap:.35rem;align-items:center}
+.upg button{height:2rem;min-width:2rem;padding:0 .6rem;border:1px solid #d9d0f7;background:#fff;color:#5b2be0;border-radius:.5rem;font-weight:700;font-size:.78rem;font-family:inherit;cursor:pointer}
+.upg button.cur{background:#7c4dff;color:#fff;border-color:#7c4dff}
+.upg button:disabled{opacity:.4;cursor:not-allowed}
+.upg .dots{padding:0 .3rem}
+/* graphiques */
+.uline{width:100%;height:auto;display:block}
+.udn{display:flex;align-items:center;justify-content:center;gap:2rem;padding:.3rem 0}
+.ring{width:11rem;height:11rem;border-radius:50%;background:#eee;position:relative;display:grid;place-items:center;flex:none}
+.ring::after{content:"";position:absolute;inset:2.3rem;background:#fff;border-radius:50%}
+.ring div{position:relative;z-index:1;text-align:center}
+.ring b{display:block;font-size:1.7rem;font-weight:800;line-height:1.1}.ring span{font-size:.8rem;color:#6b6885}
+.ulg{display:flex;flex-direction:column;gap:.7rem;font-size:.84rem;font-weight:700}
+.ulg div{display:grid;grid-template-columns:.8rem 4rem auto;gap:.6rem;align-items:center}
+.ulg i{width:.8rem;height:.8rem;border-radius:50%}
+.ulg span{color:#6b6885;font-weight:600;text-align:right;padding-left:.8rem}
+/* saved */
+.usv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.usi{display:flex;align-items:center;gap:.7rem;border:1px solid #ece8fa;border-radius:.8rem;padding:.7rem .8rem;min-width:0}
+.usi>.ui{color:#7c3aed;fill:#7c3aed}
+.usi div{flex:1;min-width:0}
+.usi b{display:block;font-size:.86rem}
+.usi small{display:block;color:#6b6885;font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urun{height:2rem;padding:0 .8rem;border:1px solid #d9d0f7;background:#fff;color:#5b2be0;border-radius:.5rem;font-weight:700;font-size:.78rem;font-family:inherit;cursor:pointer;display:inline-flex;gap:.3rem;align-items:center}
+.urm{background:none;border:0;cursor:pointer;color:#9a97b5;font-size:1rem}
+dialog{border:0;border-radius:1rem;padding:1.2rem;width:min(40rem,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .dt{background:#f6f4fc;border-radius:.6rem;padding:.6rem .8rem;margin:.5rem 0;font-size:.8rem;overflow-wrap:anywhere}
+dialog pre{white-space:pre-wrap;font-size:.76rem;margin-top:.2rem}
+.toast{position:fixed;right:1.5rem;bottom:1.5rem;background:#172347;color:#fff;padding:.8rem 1.1rem;border-radius:.6rem;display:none;z-index:50;font-size:.84rem}
+@media(max-width:1200px){.uk{grid-template-columns:repeat(2,1fr)}.ug2{grid-template-columns:1fr}.usv{grid-template-columns:1fr}}
+@media(max-width:900px){.um{margin-left:0}}
+
+/* ===== KPI centrees ===== */
+.ukc{flex-direction:column;align-items:center;text-align:center;gap:.5rem;padding:1rem .8rem 1.1rem}
+.ukc div{align-items:center;text-align:center}
+.ukc em{align-self:center}
+
+/* ===== Top queries ===== */
+.utq{display:flex;flex-direction:column;gap:.9rem;padding:.3rem 0 .4rem}
+.utr{display:grid;grid-template-columns:42% 1fr 2rem;gap:.7rem;align-items:center;font-size:.82rem}
+.utn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.utt{height:.6rem;background:#f0eff8;border-radius:999px;overflow:hidden}
+.utt div{height:100%;background:linear-gradient(90deg,#7c3aed,#3b82f6);border-radius:999px}
+.utr b{text-align:right;font-weight:800}
+/* NEXORA SIDEBAR WIDTH */
+@media(min-width:901px){
+.sidebar{width:15.75rem !important}
+.sidebar + main{margin-left:15.75rem !important}
+}
+.sidebar .nav{white-space:nowrap}
+.sidebar .user b,.sidebar .user small{white-space:nowrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 17V4M7 9l5-5 5 5M5 21h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/></symbol>
+<symbol id="i-diamond" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".25"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-api" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".2"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="currentColor" fill-opacity=".1"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17.5h2M12 17.5h2"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3L2 20h20z" fill="currentColor" fill-opacity=".1"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5v3.5M19 6l1.5-1.5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M8 12.5l2.7 2.7L16 9.5" stroke="#fff"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="u-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+ <symbol id="u-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="u-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+ <symbol id="u-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+ <symbol id="u-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14M10 10v6M14 10v6"/></symbol>
+ <symbol id="u-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></symbol>
+ <symbol id="u-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></symbol>
+ <symbol id="u-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+ <symbol id="u-tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+ <symbol id="u-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.1"/></symbol>
+ <symbol id="u-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+ <symbol id="u-line" viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9M3 21h18"/></symbol>
+ <symbol id="u-star" viewBox="0 0 24 24"><path d="M12 3l2.8 6 6.2.7-4.6 4.2 1.3 6.1L12 17l-5.7 3 1.3-6.1L3 9.7 9.2 9z"/></symbol>
+</svg>
+<aside class="sidebar">
+  <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 2l12 14-12 14L4 16z" fill="none" stroke="#a5a6fa" stroke-width="3" stroke-linejoin="round"/><path d="M16 10l6 6-6 6-6-6z" fill="#8b8cf7"/></svg>NEXORA</div>
+  <div class="mt first">MAIN MENU</div>
+  <a class="nav" href="/dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="nav" href="/log-explorer"><svg class="ic"><use href="#i-search"/></svg>Logs Explorer</a>
+  <a class="nav" href="/log-simulator"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Log Simulator</a>
+  <a class="nav" href="/upload-files"><svg class="ic"><use href="#i-upload"/></svg>Upload Files</a>
+  <a class="nav active" href="/search-history-page"><svg class="ic"><use href="#i-clock"/></svg>Search History</a>
+  <a class="nav" href="/alerts-page"><svg class="ic"><use href="#i-diamond"/></svg>Alerts</a>
+  <div class="mt">OBSERVABILITY</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-list"/></svg>Analytics</a>
+  <a class="nav" href="/health"><svg class="ic"><use href="#i-target"/></svg>Services Health</a>
+  <a class="nav" href="/metadata-explorer"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Metadata Explorer</a>
+  <div class="mt">SYSTEM</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-api"/></svg>API Documentation</a>
+  <div class="user"><div class="avatar">N</div><div><b>Nexora Admin</b><small>Platform Monitor</small></div></div>
+</aside>
+<main class="um">
+ <div class="ut">
+  <div class="tt"><svg class="ui"><use href="#u-clock"/></svg>
+   <div><h1>Search History</h1></div></div>
+  <div class="udate"><svg class="ui"><use href="#u-cal"/></svg><span id="now"></span></div>
+  <div class="upill" id="pill">Checking...</div>
+  <svg class="ui" style="width:1.5rem;height:1.5rem"><use href="#u-bell"/></svg>
+  <button class="ubtn" id="refresh"><svg class="ui"><use href="#u-refresh"/></svg>Refresh</button>
+ </div>
+
+ <div class="uk">
+  <div class="ukc a"><i style="color:#7c3aed"><svg class="ui"><use href="#u-search"/></svg></i><div><b id="kTotal">0</b><span>Total Searches</span><em>All time</em></div></div>
+  <div class="ukc b"><i style="color:#2b7be4"><svg class="ui"><use href="#u-clock"/></svg></i><div><b id="kToday">0</b><span>Searches Today</span><em>Live</em></div></div>
+  <div class="ukc c"><i style="color:#e5384f"><svg class="ui"><use href="#u-alert"/></svg></i><div><b id="kZero">0</b><span>Zero-Result Searches</span><em id="kZeroP">0%</em></div></div>
+  <div class="ukc d"><i style="color:#16a34a"><svg class="ui"><use href="#u-tick"/></svg></i><div><b id="kOk">0</b><span>Successful Searches</span><em id="kOkP">0%</em></div></div>
+  <div class="ukc e"><i style="color:#ea580c"><svg class="ui"><use href="#u-layers"/></svg></i><div><b id="kAvg">0</b><span>Avg. Results</span><em>per search</em></div></div>
+ </div>
+
+ <div class="ug2">
+  <div class="uc">
+   <div class="ufl">
+    <div class="usearch"><svg class="ui"><use href="#u-search"/></svg><input id="find" placeholder="Search in history (query, service, level...)"></div>
+    <select id="svc"><option value="">All Services</option></select>
+    <select id="lvl"><option value="">All Levels</option></select>
+    <select id="rng"><option value="all">All time</option><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option></select>
+   </div>
+   <div class="tw">
+    <table class="ut2">
+     <thead><tr><th>Query</th><th>Filters</th><th>Results</th><th class="srt" id="sortTh">Executed At ⇅</th><th>Status</th><th>Actions</th></tr></thead>
+     <tbody id="rows"></tbody>
+    </table>
+   </div>
+   <div class="upg"><span id="range"></span><div id="pager"></div></div>
+  </div>
+
+  <div class="ucol">
+   <div class="uc">
+    <div class="uth"><svg class="ui"><use href="#u-line"/></svg><b>Search Activity</b>
+     <select id="actDays"><option value="7">Last 7 Days</option><option value="14">Last 14 Days</option><option value="30">Last 30 Days</option></select></div>
+    <div id="activity"></div>
+   </div>
+   <div class="uc">
+    <div class="uth"><svg class="ui"><use href="#u-search"/></svg><b>Top Searched Queries</b></div>
+    <div class="utq" id="topq"></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="uc">
+  <div class="uth"><svg class="ui"><use href="#u-bookmark"/></svg><b>Saved Searches</b></div>
+  <div class="usv" id="saved"></div>
+ </div>
+</main>
+
+<dialog id="detail"><b>Search Details</b><div id="dcontent"></div><button class="ubtn" id="dclose" style="margin-top:.6rem">Close</button></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const PER=10,SK='nexora_saved_searches';
+const LV={ERROR:'#7c3aed',INFO:'#3b82f6',DEBUG:'#22c55e',WARN:'#f59e0b',WARNING:'#f59e0b',CRITICAL:'#e11d48','NO LEVEL':'#cbd5e1'};
+let all=[],view=[],page=1,sortDesc=true;
+
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function parseDate(v){if(!v)return null;const s=String(v);const d=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s)?s:s+'Z');return isNaN(d)?null:d}
+function dateText(v){const d=parseDate(v);return d?d.toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'—'}
+function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+const icon=n=>`<svg class="ui"><use href="#u-${n}"/></svg>`;
+const valid=v=>!(v===null||v===undefined||v===''||(Array.isArray(v)&&!v.length));
+function pick(x,keys){const f=x.filters||{};for(const k of keys){let v=f[k];if(Array.isArray(v))v=v[0];if(valid(v))return String(v)}return null}
+const levelOf=x=>{const v=pick(x,['level','levels','severity']);return v?v.toUpperCase():null};
+const serviceOf=x=>pick(x,['service','services','service_name']);
+const sig=x=>(x.query||'')+'|'+JSON.stringify(x.filters||{});
+function filtersText(f){const a=Object.entries(f||{}).filter(([k,v])=>valid(v)).map(([k,v])=>k+':'+(Array.isArray(v)?v.join(','):v));return a.length?a.join(' AND '):'No filters'}
+function getSaved(){try{return JSON.parse(localStorage.getItem(SK)||'[]')}catch(e){return[]}}
+function setSaved(a){try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}}
+function runUrl(q){return '/log-explorer'+(q?'?q='+encodeURIComponent(q):'')}
+
+function chips(x){
+ const out=[];
+ Object.entries(x.filters||{}).forEach(([k,v])=>{
+  if(!valid(v))return;
+  if(Array.isArray(v))v=v.join(',');
+  const kk=k.toLowerCase();
+  if(['level','levels','severity'].includes(kk))out.push(`<span class="uchip2 lv-${esc(String(v).toLowerCase())}">${esc(String(v).toUpperCase())}</span>`);
+  else if(kk.includes('service'))out.push(`<span class="uchip2 sv">${esc(v)}</span>`);
+  else out.push(`<span class="uchip2">${esc(k)}:${esc(v)}</span>`);
+ });
+ if(!out.length)return '<span class="uchip2">All Services</span>';
+ return out.slice(0,2).join('')+(out.length>2?`<span class="uchip2">+${out.length-2}</span>`:'');
+}
+
+async function load(){
+ $('rows').innerHTML='<tr><td colspan="6" class="uempty">Loading...</td></tr>';
+ try{
+  const r=await fetch('/search-history?page=1&per_page=100');
+  if(!r.ok)throw new Error('History API returned HTTP '+r.status);
+  const d=await r.json();
+  all=d.history||[];
+  const total=d.total||0;
+  for(let p=2;all.length<total;p++){
+   const rr=await fetch('/search-history?page='+p+'&per_page=100');
+   if(!rr.ok)break;
+   const n=await rr.json();
+   if(!n.history||!n.history.length)break;
+   all.push(...n.history);
+  }
+  fillSelects();stats();activity();topQueries();apply();saved();
+ }catch(e){
+  $('rows').innerHTML='<tr><td colspan="6" class="uempty">Unable to load history: '+esc(e.message)+'</td></tr>';
+  toast('Could not reach the Search History API');
+ }
+}
+
+function fillSelects(){
+ const sv=[...new Set(all.map(serviceOf).filter(Boolean))].sort();
+ const lv=[...new Set(all.map(levelOf).filter(Boolean))].sort();
+ const s1=$('svc').value,s2=$('lvl').value;
+ $('svc').innerHTML='<option value="">All Services</option>'+sv.map(v=>`<option>${esc(v)}</option>`).join('');
+ $('lvl').innerHTML='<option value="">All Levels</option>'+lv.map(v=>`<option>${esc(v)}</option>`).join('');
+ $('svc').value=s1;$('lvl').value=s2;
+}
+
+function stats(){
+ const today=new Date().toDateString(),n=all.length;
+ const zero=all.filter(x=>Number(x.result_count)===0).length;
+ const tot=all.reduce((a,x)=>a+(Number(x.result_count)||0),0);
+ $('kTotal').textContent=n.toLocaleString('en-US');
+ $('kToday').textContent=all.filter(x=>{const d=parseDate(x.timestamp);return d&&d.toDateString()===today}).length.toLocaleString('en-US');
+ $('kZero').textContent=zero.toLocaleString('en-US');
+ $('kZeroP').textContent=(n?(zero/n*100).toFixed(1):'0')+'%';
+ $('kOk').textContent=(n-zero).toLocaleString('en-US');
+ $('kOkP').textContent=(n?((n-zero)/n*100).toFixed(1):'0')+'%';
+ $('kAvg').textContent=n?Math.round(tot/n).toLocaleString('en-US'):'0';
+}
+
+function activity(){
+ const nd=Number($('actDays').value),days=[];
+ for(let i=nd-1;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
+ const counts=days.map(d=>all.filter(x=>{const y=parseDate(x.timestamp);return y&&y.toDateString()===d.toDateString()}).length);
+ const mx=Math.max(1,...counts),axis=Math.max(4,Math.ceil(mx/4)*4);
+ const W=520,H=220,L=34,R=14,T=12,B=28,pw=W-L-R,ph=H-T-B;
+ const X=i=>L+(nd===1?pw/2:i*pw/(nd-1)),Y=c=>T+(1-c/axis)*ph;
+ let g='';
+ for(let k=0;k<=4;k++){const v=axis/4*k,y=Y(v);g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#ece8fa"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#6b6885">${Math.round(v)}</text>`}
+ const pts=counts.map((c,i)=>X(i).toFixed(1)+','+Y(c).toFixed(1));
+ const area='M'+X(0).toFixed(1)+','+(T+ph)+' L'+pts.join(' L')+' L'+X(nd-1).toFixed(1)+','+(T+ph)+' Z';
+ const step=nd>14?5:(nd>7?2:1);
+ let xl='';
+ days.forEach((d,i)=>{if(i%step===0||i===nd-1)xl+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="#6b6885">${d.toLocaleString('en-US',{month:'short',day:'2-digit'})}</text>`});
+ const dots=counts.map((c,i)=>`<circle cx="${X(i)}" cy="${Y(c)}" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="2"/>`).join('');
+ $('activity').innerHTML=`<svg class="uline" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed" stop-opacity=".28"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ag)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linejoin="round"/>${dots}${xl}</svg>`;
+}
+
+function topQueries(){
+ const c={};
+ all.forEach(x=>{const k=(x.query||'').trim()||'All logs';c[k]=(c[k]||0)+1});
+ const items=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ const mx=Math.max(1,...items.map(i=>i[1]));
+ $('topq').innerHTML=items.length?items.map(([k,n])=>`<div class="utr"><span class="utn" title="${esc(k)}">${esc(k)}</span><div class="utt"><div style="width:${(n/mx*100).toFixed(1)}%"></div></div><b>${n}</b></div>`).join(''):'<div class="uempty">No searches yet</div>';
+}
+
+function apply(){
+ const q=$('find').value.toLowerCase(),sv=$('svc').value,lv=$('lvl').value,rg=$('rng').value,now=Date.now();
+ view=all.filter(x=>{
+  const text=((x.query||'')+' '+(x.endpoint||'')+' '+JSON.stringify(x.filters||{})).toLowerCase();
+  if(q&&!text.includes(q))return false;
+  if(sv&&serviceOf(x)!==sv)return false;
+  if(lv&&levelOf(x)!==lv)return false;
+  if(rg!=='all'){const d=parseDate(x.timestamp);if(!d||now-d>Number(rg)*864e5)return false}
+  return true;
+ });
+ view.sort((a,b)=>{const diff=(parseDate(a.timestamp)||0)-(parseDate(b.timestamp)||0);return sortDesc?-diff:diff});
+ page=1;render();
+}
+
+function pageNums(c,t){
+ if(t<=7)return Array.from({length:t},(_,i)=>i+1);
+ const a=[...new Set([1,2,c-1,c,c+1,t-1,t])].filter(n=>n>=1&&n<=t).sort((x,y)=>x-y);
+ const out=[];a.forEach((n,i)=>{if(i&&n-a[i-1]>1)out.push('…');out.push(n)});return out;
+}
+
+function render(){
+ const pages=Math.max(1,Math.ceil(view.length/PER));
+ if(page>pages)page=pages;
+ const start=(page-1)*PER,slice=view.slice(start,start+PER),sv=getSaved();
+ $('rows').innerHTML=slice.length?slice.map(x=>{
+  const rc=Number(x.result_count||0),on=sv.some(s=>s.sig===sig(x));
+  return `<tr>
+   <td><button class="uq" data-act="view" data-id="${esc(x.id)}" title="${esc(x.query||'All logs')}">${esc(x.query||'All logs')}</button></td>
+   <td>${chips(x)}</td>
+   <td>${rc.toLocaleString('en-US')}</td>
+   <td>${esc(dateText(x.timestamp))}</td>
+   <td><span class="ustate ${rc?'':'zero'}">${icon(rc?'tick':'alert')}${rc?'Success':'No Results'}</span></td>
+   <td><div class="uacts">
+    <button data-act="run" data-id="${esc(x.id)}" title="Run in Log Explorer">${icon('play')}</button>
+    <button data-act="save" data-id="${esc(x.id)}" class="${on?'on':''}" title="Save search">${icon('bookmark')}</button>
+    <button data-act="del" data-id="${esc(x.id)}" class="del" title="Delete">${icon('trash')}</button>
+   </div></td></tr>`;
+ }).join(''):'<tr><td colspan="6" class="uempty">No search records match your filters.</td></tr>';
+ $('range').textContent='Showing '+(view.length?start+1:0)+'–'+(start+slice.length)+' of '+view.length.toLocaleString('en-US')+' searches';
+ let h=`<button data-p="1" ${page<=1?'disabled':''}>&laquo;</button><button data-p="${page-1}" ${page<=1?'disabled':''}>&lsaquo;</button>`;
+ pageNums(page,pages).forEach(n=>{h+=n==='…'?'<span class="dots">…</span>':`<button data-p="${n}" class="${n===page?'cur':''}">${n}</button>`});
+ h+=`<button data-p="${page+1}" ${page>=pages?'disabled':''}>&rsaquo;</button><button data-p="${pages}" ${page>=pages?'disabled':''}>&raquo;</button>`;
+ $('pager').innerHTML=h;
+}
+
+function saved(){
+ const sv=getSaved();
+ $('saved').innerHTML=sv.length?sv.map((s,i)=>`<div class="usi">${icon('star')}<div><b>${esc(s.query||'All logs')}</b><small>${esc(filtersText(s.filters))}</small></div><a class="urun" href="${esc(runUrl(s.query))}">${icon('play')}Run</a><button class="urm" data-rm="${i}" title="Remove">✕</button></div>`).join(''):'<div class="uempty" style="grid-column:1/-1">No saved searches yet. Use the bookmark icon in the table to save one.</div>';
+}
+
+$('rows').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const id=b.dataset.id,x=all.find(i=>String(i.id)===id);if(!x)return;
+ const act=b.dataset.act;
+ if(act==='run')location.href=runUrl(x.query);
+ else if(act==='view')showDetails(x);
+ else if(act==='save'){
+  let sv=getSaved();const k=sig(x);
+  if(sv.some(s=>s.sig===k)){sv=sv.filter(s=>s.sig!==k);toast('Removed from saved searches')}
+  else{sv.push({sig:k,query:x.query||'',filters:x.filters||{}});toast('Search saved')}
+  setSaved(sv);saved();render();
+ }else if(act==='del'){
+  if(!confirm('Delete this search record permanently?'))return;
+  try{
+   const r=await fetch('/search-history/'+encodeURIComponent(id),{method:'DELETE'});
+   if(!r.ok)throw new Error('Delete failed: HTTP '+r.status);
+   all=all.filter(i=>String(i.id)!==id);
+   stats();activity();topQueries();fillSelects();apply();toast('Search record deleted');
+  }catch(err){toast(err.message)}
+ }
+});
+$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;page=Number(b.dataset.p);render()});
+$('saved').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(!b)return;const sv=getSaved();sv.splice(Number(b.dataset.rm),1);setSaved(sv);saved();render()});
+$('sortTh').addEventListener('click',()=>{sortDesc=!sortDesc;apply()});
+['find'].forEach(i=>$(i).addEventListener('input',apply));
+['svc','lvl','rng'].forEach(i=>$(i).addEventListener('change',apply));
+$('actDays').addEventListener('change',activity);
+$('refresh').addEventListener('click',refreshAll);
+$('dclose').addEventListener('click',()=>$('detail').close());
+
+function showDetails(x){
+ $('dcontent').innerHTML=
+  `<div class="dt"><b>Search query</b><br>${esc(x.query||'All logs')}</div>
+   <div class="dt"><b>Endpoint</b><br>${esc(x.endpoint)}</div>
+   <div class="dt"><b>Executed at</b><br>${esc(dateText(x.timestamp))}</div>
+   <div class="dt"><b>Results</b><br>${Number(x.result_count||0).toLocaleString('en-US')}</div>
+   <div class="dt"><b>Filters</b><pre>${esc(JSON.stringify(x.filters||{},null,2))}</pre></div>
+   <div class="dt"><b>Pagination</b><pre>${esc(JSON.stringify(x.pagination||{},null,2))}</pre></div>
+   <div class="dt"><b>Sort</b><br>${esc(typeof x.sort==='object'?JSON.stringify(x.sort):x.sort)}</div>`;
+ $('detail').showModal();
+}
+
+async function loadHealth(){
+ let ok=false,text='Backend unavailable';
+ try{
+  const r=await fetch('/dashboard/data');
+  if(!r.ok)throw new Error('x');
+  const d=await r.json();
+  ok=Object.values(d.services).every(v=>v.status==='up');
+  text=ok?'All systems operational':'Degraded services';
+ }catch(e){}
+ $('pill').textContent=text;$('pill').className='upill'+(ok?'':' bad');
+}
+function refreshAll(){
+ $('now').textContent=new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ loadHealth();load();
+}
+refreshAll();
+</script>
+</body>
+</html>

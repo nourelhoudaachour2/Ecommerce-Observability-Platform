@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload Files · Nexora</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+html{font-size:clamp(9px,min(.9vw,1.6vh),22px)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#f5f6fc;color:#111a3a;font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:24rem;background:radial-gradient(60% 100% at 55% 0%,rgba(167,139,250,.30),transparent 72%);pointer-events:none;z-index:0}
+.ic{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar{position:fixed;inset:0 auto 0 0;width:16.5rem;overflow:hidden;background:linear-gradient(180deg,#0b1240 0%,#0f1860 55%,#1c1a7a 100%);color:#fff;padding:1.6rem 1.1rem 1.2rem;display:flex;flex-direction:column;z-index:2}
+.sidebar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 340' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d28d9' stop-opacity='0'/><stop offset='1' stop-color='%238b5cf6' stop-opacity='.55'/></linearGradient></defs><path d='M0 170C60 110 120 250 240 150V340H0Z' fill='url(%23g)'/><path d='M0 230C80 170 150 300 240 210V340H0Z' fill='%236d28d9' fill-opacity='.25'/><path d='M0 120C70 70 130 190 240 100' fill='none' stroke='%23a78bfa' stroke-opacity='.35' stroke-width='1.5'/></svg>") no-repeat bottom/100% 100%}
+.sidebar>*{position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.8rem;font-weight:800;letter-spacing:.02em;margin:0 0 1.9rem .4rem}
+.logo svg{width:2rem;height:2rem}
+.mt{font-size:.82rem;font-weight:700;letter-spacing:.06em;color:#9aa6d6;margin:1.6rem 0 .6rem .5rem}
+.mt.first{margin-top:0}
+.nav{display:flex;align-items:center;gap:.95rem;color:#e8ecff;text-decoration:none;padding:.8rem .95rem;border-radius:.8rem;font-weight:600;font-size:1.08rem;margin:.2rem 0;transition:background .15s}
+.nav:hover{background:rgba(255,255,255,.09)}
+.nav.active{background:linear-gradient(135deg,#6d4bf5,#4f3fe0);box-shadow:0 .3rem .9rem rgba(99,70,240,.45)}
+.user{margin-top:auto;display:flex;align-items:center;gap:.85rem;padding:.85rem;border-radius:.9rem;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.06)}
+.user b{display:block;font-size:1rem}
+.user small{font-size:.85rem;color:#b3bde6}
+html{font-size:calc((100vw - 17px) / 104.5)}
+body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto;background:#f5f5fd}
+.sidebar{width:14.1875rem;padding:1.6rem .95rem 1.9rem;overflow-y:auto;background:linear-gradient(180deg,#121747,#131a52 60%,#11164a)}
+.sidebar::before{height:17rem;bottom:3rem;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 227 270' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%237c3aed' stop-opacity='.65'/><stop offset='1' stop-color='%237c3aed' stop-opacity='0'/></linearGradient></defs><path d='M0 90C80 80 120 180 227 140V230C140 250 80 140 0 170Z' fill='url(%23g)'/><path d='M0 95C80 85 120 185 227 145' fill='none' stroke='%23a78bfa' stroke-opacity='.5'/></svg>") no-repeat bottom/100% 100%}
+.logo{font-size:1.45rem;margin:0 0 2.1rem .6rem;gap:.7rem}
+.logo svg{width:1.6rem;height:1.6rem}
+.mt{font-size:.75rem;margin:1.7rem 0 .75rem .75rem}
+.mt.first{margin-top:0}
+.nav{white-space:nowrap;font-size:.9rem;height:2.35rem;padding:0 1rem;margin:0 0 .28rem;gap:.95rem;border-radius:.55rem;flex:none}
+.user{padding:.75rem .9rem;flex:none}
+.user b{font-size:.9rem}
+.user small{font-size:.78rem}
+body{background:#fff}
+body::before{display:none}
+/* ===== UPLOAD PAGE ===== */
+.ui{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.um{margin-left:14.1875rem;padding:0 1.5rem 1.5rem 1.25rem;min-height:100vh;font-size:.9rem;color:#14122b}
+.ut{display:flex;align-items:center;gap:1.4rem;height:6.4rem}
+.ut .tt{flex:1;display:flex;align-items:center;gap:.9rem}
+.ut .tt .ui{width:2.1rem;height:2.1rem;color:#5b2be0}
+.ut h1{font-size:2.05rem;font-weight:800;line-height:1.1}
+.usub{font-size:1rem;color:#6b6885}
+.udate{display:flex;gap:.5rem;align-items:center;font-size:.84rem;font-weight:700}
+.upill{background:#e9f9ef;border:1px solid #9be0b8;color:#0f9d58;padding:0 1.1rem;height:2.4rem;display:flex;align-items:center;border-radius:999px;font-size:.81rem;font-weight:700}
+.upill::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor;margin-right:.5rem}
+.upill.bad{background:#fdecef;border-color:#f3a6b2;color:#e5384f}
+.ubtn{background:linear-gradient(90deg,#5b2be0,#7c4dff);color:#fff;border:0;border-radius:.7rem;height:2.4rem;padding:0 1.2rem;font-weight:700;font-size:.88rem;font-family:inherit;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 .4rem .9rem rgba(91,43,224,.28)}
+.ubtn:disabled{opacity:.5;cursor:not-allowed}
+.uc{background:#fff;border:1px solid #e6e2f5;border-radius:.9rem;padding:.9rem 1.1rem}
+.uc h3{font-size:1.05rem;font-weight:800;display:flex;gap:.5rem;align-items:center;margin-bottom:.7rem}
+.uc h3 .ui{color:#5b2be0}
+.ug{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;margin-bottom:1rem}
+.ucol{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.ud{border:1.5px dashed #a58cf5;border-radius:.9rem;background:linear-gradient(180deg,#faf8ff,#f0e9ff);text-align:center;padding:.9rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.ud.over{background:#e8dcff;border-color:#5b2be0}
+.ud .big{width:3rem;height:3rem;color:#5b2be0;stroke-width:1.6}
+.ud h2{font-size:1.25rem;font-weight:800}
+.ud .or{color:#5b2be0;font-weight:600;font-size:.88rem}
+.uchips{display:flex;gap:.5rem;margin-top:.2rem}
+.uchip{padding:.25rem .8rem;border-radius:999px;font-weight:700;font-size:.72rem;background:#fff}
+.uchip.csv{background:#dfeaff;color:#2b5fd9}.uchip.json{background:#e9deff;color:#6a3cf0}
+.umax{font-size:.76rem;font-weight:600;color:#6b6885}
+#file{display:none}
+#fileinfo{display:none;font-size:.8rem}#fileinfo b{margin-right:.4rem}
+.uo{display:grid;grid-template-columns:1fr 1fr auto;gap:.7rem;align-items:end;margin-top:.8rem}
+.uo label{display:block;font-size:.74rem;font-weight:700;margin-bottom:.25rem}
+.uo label em{color:#e5384f;font-style:normal}
+select,.usearch input{width:100%;height:2.3rem;padding:0 .8rem;border:1.5px solid #cfc4f5;border-radius:.65rem;font-weight:600;font-size:.84rem;font-family:inherit;background:#fff;color:#14122b}
+.uck{display:flex;gap:1.4rem;align-items:center;margin-top:.6rem;font-size:.82rem;font-weight:600}
+.uck label{display:flex;gap:.45rem;align-items:center}
+.uck input{width:1rem;height:1rem;accent-color:#5b2be0}
+.umsg{display:none;margin-top:.6rem;padding:.5rem .7rem;border-radius:.5rem;font-size:.8rem;font-weight:600}
+.umsg.ok{display:block;background:#e9f9ef;color:#0f9d58}.umsg.err{display:block;background:#fdecef;color:#e5384f}
+.ustats{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.ust{display:flex;gap:.8rem;align-items:center;background:#faf9ff;border-radius:.8rem;padding:.7rem .8rem}
+.ust i{width:2.6rem;height:2.6rem;border-radius:.7rem;display:grid;place-items:center;flex:none}
+.ust i .ui{width:1.3rem;height:1.3rem}
+.ust b{display:block;font-size:1.25rem;font-weight:800;line-height:1.1}
+.ust span{font-size:.78rem;color:#6b6885;font-weight:600}
+.ubars{display:flex;align-items:flex-end;gap:.7rem;height:8rem;border-bottom:1px solid #e6e2f5;padding:0 .3rem}
+.ubars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.ubars .bar{width:70%;background:linear-gradient(180deg,#a678f5,#8b5cf6);border-radius:.35rem .35rem 0 0;min-height:2px}
+.ubars .v{font-size:.74rem;font-weight:700;margin-bottom:.2rem}
+.udays{display:flex;gap:.7rem;padding:.35rem .3rem 0}
+.udays span{flex:1;text-align:center;font-size:.72rem;color:#6b6885}
+.udn{display:flex;align-items:center;justify-content:center;gap:2.2rem;padding:.3rem 0}
+.ring{width:10.5rem;height:10.5rem;border-radius:50%;background:#eee;position:relative;display:grid;place-items:center}
+.ring::after{content:"";position:absolute;inset:2.2rem;background:#fff;border-radius:50%}
+.ring div{position:relative;z-index:1;text-align:center}
+.ring b{display:block;font-size:1.6rem;font-weight:800}.ring span{font-size:.8rem;color:#6b6885}
+.ulg{display:flex;flex-direction:column;gap:.55rem;font-size:.84rem;font-weight:700}
+.ulg div{display:flex;align-items:center;gap:.6rem}
+.ulg i{width:.8rem;height:.8rem;border-radius:50%;flex:none}
+.ulg span{color:#6b6885;font-weight:600;margin-left:auto;padding-left:1.2rem}
+.uh{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem}
+.uh h3{flex:1;margin:0}
+.usearch{position:relative;width:16rem}.usearch input{padding-left:2.2rem}
+.usearch .ui{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:#5b2be0;width:1rem;height:1rem}
+.uh select{width:8.5rem}
+.ucount{font-weight:800;font-size:.88rem;min-width:4.5rem;text-align:right}
+.ut2{width:100%;border-collapse:collapse}
+.ut2 th{background:#f6f4fc;font-size:.74rem;text-align:left;padding:0 .8rem;height:2rem;font-weight:800}
+.ut2 th:first-child{border-radius:.5rem 0 0 .5rem}.ut2 th:last-child{border-radius:0 .5rem .5rem 0}
+.ut2 td{padding:0 .8rem;height:2.8rem;font-size:.84rem;font-weight:600;border-bottom:1px solid #f1eefa}
+.ut2 tr:last-child td{border-bottom:0}
+.uname{display:flex;gap:.6rem;align-items:center;max-width:18rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uname .ui{color:#5b2be0}
+.ubadge{padding:.25rem .9rem;border-radius:999px;font-size:.74rem;font-weight:800;background:#eee}
+.ubadge.json{background:#e9deff;color:#6a3cf0}.ubadge.csv{background:#dfeaff;color:#2b5fd9}
+.ubadge.log{background:#ffeccf;color:#e8590c}.ubadge.txt{background:#d9f7f3;color:#0e9488}
+.ustate{display:inline-flex;gap:.4rem;align-items:center;background:#e4f7ec;color:#0f9d58;border-radius:999px;padding:.25rem .8rem;font-weight:800;font-size:.76rem}
+.ustate.other{background:#fdecef;color:#e5384f}
+.uacts{display:flex;gap:.9rem}
+.uacts button{background:none;border:0;cursor:pointer;color:#5b2be0}.uacts .del{color:#e5384f}
+.uempty{text-align:center;color:#6b6885;padding:1.6rem}
+.upg{display:flex;align-items:center;justify-content:space-between;margin-top:.8rem;font-size:.8rem;color:#6b6885;font-weight:600}
+.upg div{display:flex;gap:.4rem;align-items:center}
+.upg button{height:2rem;min-width:2rem;padding:0 .8rem;border:1px solid #d9d0f7;background:#fff;color:#5b2be0;border-radius:.5rem;font-weight:700;font-size:.78rem;font-family:inherit;cursor:pointer}
+.upg button:disabled{opacity:.4;cursor:not-allowed}
+.upg .cur{color:#14122b;font-weight:800;padding:0 .5rem}
+dialog{border:0;border-radius:1rem;padding:1.2rem;width:min(40rem,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog pre{background:#f6f4fc;padding:.9rem;border-radius:.6rem;max-height:60vh;overflow:auto;font-size:.78rem;margin:.8rem 0}
+@media(max-width:1100px){.ug{grid-template-columns:1fr}}
+@media(max-width:900px){.um{margin-left:0}}
+
+/* ===== V4 : comme la maquette ===== */
+.ug{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}
+.ug>*{min-width:0}
+.ud{position:relative;overflow:hidden;justify-content:center;padding:1.1rem;background:linear-gradient(180deg,#faf8ff,#efe7ff)}
+.ud::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3rem;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'><path d='M0 30C60 10 120 50 200 30S340 10 400 30V60H0Z' fill='%23dccffc' fill-opacity='.6'/></svg>") no-repeat bottom/100% 100%;pointer-events:none}
+.ud>*{position:relative;z-index:1}
+.ud h2{font-size:1.1rem}
+.uchip.txt{background:#ffeedd;color:#e8590c}.uchip.log{background:#eceff4;color:#475569}
+#upload:disabled{display:none}
+#fileinfo{margin:.2rem 0}
+.qs{display:flex;flex-direction:column}
+.ustats{grid-template-columns:repeat(4,1fr);gap:.8rem;margin:auto 0}
+.ust{flex-direction:column;align-items:flex-start;gap:.15rem;padding:.9rem .9rem 1rem}
+.ust.a{background:#f3effd}.ust.b{background:#eaf3ff}.ust.c{background:#ffeaf0}.ust.d{background:#fff1e6}
+.ust i{width:2.2rem;height:2.2rem;border-radius:50%;background:rgba(255,255,255,.75);display:grid;place-items:center;margin-bottom:.5rem}
+.ust i .ui{width:1.15rem;height:1.15rem}
+.ust b{font-size:1.5rem}
+.ust span{font-size:.74rem}
+.uchart{display:flex;gap:.6rem}
+.uchart>div:last-child{flex:1;min-width:0}
+.yax{display:flex;flex-direction:column;justify-content:space-between;height:7rem;margin-top:1rem;font-size:.72rem;color:#6b6885;text-align:right;min-width:1.4rem;font-weight:600}
+.ubars{height:8rem}
+.ubars .bar{width:55%}
+.ring::after{inset:1.8rem}
+.ulg div{display:grid;grid-template-columns:.8rem 3.4rem auto;gap:.6rem;align-items:center}
+.ulg em{font-style:normal}
+.ulg span{margin-left:0;padding-left:1rem;text-align:right}
+.ubadge.txt{background:#ffeedd;color:#e8590c}.ubadge.log{background:#eceff4;color:#475569}
+.ustate{background:#dff7e6}
+@media(max-width:1100px){.ug{grid-template-columns:1fr}.ustats{grid-template-columns:1fr 1fr}}
+
+/* ===== V5 ===== */
+.ustats{grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin:auto 0}
+.ukp{position:relative;overflow:hidden;border:1px solid;border-radius:.9rem;padding:.9rem .6rem 1.1rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem}
+.ukp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.6rem;background:radial-gradient(120% 100% at 50% 100%,var(--t),transparent 75%);pointer-events:none}
+.ukp>*{position:relative;z-index:1}
+.ukp.a{background:linear-gradient(180deg,#f3effe,#f9f7ff);border-color:#e4dbfa;--t:#e1d6ff}
+.ukp.b{background:linear-gradient(180deg,#ecf3ff,#f6f9ff);border-color:#d9e6fb;--t:#d5e4ff}
+.ukp.c{background:linear-gradient(180deg,#eafaf0,#f5fcf8);border-color:#cdeedb;--t:#c9f0d9}
+.ukp.d{background:linear-gradient(180deg,#fff1e6,#fff8f2);border-color:#fbdcc2;--t:#ffe0c4}
+.ukh{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap}
+.ukh i{width:2rem;height:2rem;border-radius:.6rem;background:#fff;display:grid;place-items:center;box-shadow:0 .1rem .4rem rgba(20,18,43,.08);flex:none}
+.ukh span{font-size:.66rem;font-weight:800;letter-spacing:.2px;text-transform:uppercase;line-height:1.15}
+.ukp b{font-size:2rem;font-weight:800;line-height:1.1;color:#14122b}
+.ukp.c b{color:#16a34a}.ukp.d b{color:#14122b}
+.ukp em{font-style:normal;font-size:.72rem;font-weight:700;padding:.25rem .8rem;border-radius:999px}
+.ukp.a em{background:#e6defe;color:#6a3cf0}.ukp.b em{background:#d8e6ff;color:#2b5fd9}
+.ukp.c em{background:#d2f5e0;color:#0f7a45}.ukp.d em{background:#ffe3cb;color:#c2410c}
+.ukp small{font-size:.72rem;color:#3b3857;font-weight:500}
+.uth{display:flex;gap:.7rem;align-items:center;margin-bottom:.5rem}
+.uth>.ui{width:1.8rem;height:1.8rem;color:#7c3aed}
+.uth b{display:block;font-size:1.1rem;font-weight:800;line-height:1.2}
+.uth small{font-size:.8rem;color:#4b4a6a;font-weight:500}
+.ring{width:11.5rem;height:11.5rem}
+.ring::after{inset:2.5rem}
+.ring div{display:flex;flex-direction:column;align-items:center;gap:.1rem}
+.ring b{font-size:1.9rem;line-height:1.1}
+.ulg{gap:.8rem}
+@media(max-width:1100px){.ustats{grid-template-columns:1fr 1fr}}
+
+/* ===== V6 : fond blanc ===== */
+.ud,.ud.over{background:#fff}
+.ud.over{border-color:#5b2be0;box-shadow:0 0 0 .2rem rgba(124,77,255,.15)}
+.ud::after{display:none}
+/* NEXORA SIDEBAR WIDTH */
+@media(min-width:901px){
+.sidebar{width:15.75rem !important}
+.sidebar + main{margin-left:15.75rem !important}
+}
+.sidebar .nav{white-space:nowrap}
+.sidebar .user b,.sidebar .user small{white-space:nowrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 17V4M7 9l5-5 5 5M5 21h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/></symbol>
+<symbol id="i-diamond" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".25"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-api" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".2"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="currentColor" fill-opacity=".1"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17.5h2M12 17.5h2"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3L2 20h20z" fill="currentColor" fill-opacity=".1"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5v3.5M19 6l1.5-1.5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M8 12.5l2.7 2.7L16 9.5" stroke="#fff"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="u-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+ <symbol id="u-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="u-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></symbol>
+ <symbol id="u-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14M10 10v6M14 10v6"/></symbol>
+ <symbol id="u-tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+ <symbol id="u-up" viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/></symbol>
+ <symbol id="u-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="u-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.5-9.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9"/><path d="M12 21v-8m0 0l-3 3m3-3l3 3"/></symbol>
+ <symbol id="u-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></symbol>
+ <symbol id="u-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></symbol>
+ <symbol id="u-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+ <symbol id="u-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+ <symbol id="u-line" viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9M3 21h18"/></symbol>
+ <symbol id="u-bars" viewBox="0 0 24 24"><path d="M5 21V10m7 11V4m7 17v-8"/></symbol>
+ <symbol id="u-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+</svg>
+<aside class="sidebar">
+  <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 2l12 14-12 14L4 16z" fill="none" stroke="#a5a6fa" stroke-width="3" stroke-linejoin="round"/><path d="M16 10l6 6-6 6-6-6z" fill="#8b8cf7"/></svg>NEXORA</div>
+  <div class="mt first">MAIN MENU</div>
+  <a class="nav" href="/dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="nav" href="/log-explorer"><svg class="ic"><use href="#i-search"/></svg>Logs Explorer</a>
+  <a class="nav" href="/log-simulator"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Log Simulator</a>
+  <a class="nav active" href="/upload-files"><svg class="ic"><use href="#i-upload"/></svg>Upload Files</a>
+  <a class="nav" href="/search-history-page"><svg class="ic"><use href="#i-clock"/></svg>Search History</a>
+  <a class="nav" href="/alerts-page"><svg class="ic"><use href="#i-diamond"/></svg>Alerts</a>
+  <div class="mt">OBSERVABILITY</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-list"/></svg>Analytics</a>
+  <a class="nav" href="/health"><svg class="ic"><use href="#i-target"/></svg>Services Health</a>
+  <a class="nav" href="/metadata-explorer"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Metadata Explorer</a>
+  <div class="mt">SYSTEM</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-api"/></svg>API Documentation</a>
+  <div class="user"><div class="avatar">N</div><div><b>Nexora Admin</b><small>Platform Monitor</small></div></div>
+</aside>
+<main class="um">
+ <div class="ut">
+  <div class="tt"><svg class="ui"><use href="#u-up"/></svg>
+   <div><h1>Upload Files</h1></div></div>
+  <div class="udate"><svg class="ui"><use href="#u-cal"/></svg><span id="now"></span></div>
+  <div class="upill" id="pill">Checking...</div>
+  <svg class="ui" style="width:1.5rem;height:1.5rem"><use href="#u-bell"/></svg>
+  <button class="ubtn" onclick="refreshAll()"><svg class="ui"><use href="#u-refresh"/></svg>Refresh</button>
+ </div>
+
+ <div class="ug">
+  <div class="ud" id="drop">
+   <svg class="ui big"><use href="#u-cloud"/></svg>
+   <h2>Drag &amp; Drop Your Log files here</h2>
+   <div class="or">or click to browse</div>
+   <button class="ubtn" type="button" onclick="document.getElementById('file').click()"><svg class="ui"><use href="#u-folder"/></svg>Choose Files</button>
+   <input type="file" id="file" accept=".csv,.json,.txt,.log">
+   <div class="uchips"><span class="uchip csv">CSV</span><span class="uchip json">JSON</span><span class="uchip txt">TXT</span><span class="uchip log">LOG</span></div>
+   <div class="umax">Max file size: 100 MB per file</div>
+   <div id="fileinfo"><b id="filename"></b><span id="filesize"></span></div>
+   <button class="ubtn" id="upload" disabled><svg class="ui"><use href="#u-up"/></svg><span id="uploadText">Upload</span></button>
+   <div class="umsg" id="message"></div>
+  </div>
+
+  <div class="uc qs">
+   <h3><svg class="ui" style="color:#ec4899"><use href="#u-layers"/></svg>Quick Stats</h3>
+   <div class="ustats">
+    <div class="ukp a"><div class="ukh"><i style="color:#6a3cf0"><svg class="ui"><use href="#u-layers"/></svg></i><span>Total Files</span></div><b id="sTotal">0</b><em id="sFmt">0 formats</em><small>Files registered in MongoDB</small></div>
+    <div class="ukp b"><div class="ukh"><i style="color:#2b7be4"><svg class="ui"><use href="#u-cal"/></svg></i><span>Uploaded Today</span></div><b id="sToday">0</b><em>Live</em><small>Files since today's midnight</small></div>
+    <div class="ukp c"><div class="ukh"><i style="color:#16a34a"><svg class="ui"><use href="#u-tick"/></svg></i><span>Successfully Indexed</span></div><b id="sOk">0</b><em id="sPct">0%</em><small>Indexed in Elasticsearch</small></div>
+    <div class="ukp d"><div class="ukh"><i style="color:#ea580c"><svg class="ui"><use href="#u-doc"/></svg></i><span>Total Size</span></div><b id="sSize">0 B</b><em id="sAvg">—</em><small>Stored on the server</small></div>
+   </div>
+  </div>
+
+  <div class="uc">
+   <h3><svg class="ui"><use href="#u-line"/></svg>Files Uploaded per Day <small style="font-weight:600;color:#6b6885">(Last 7 Days)</small></h3>
+   <div class="uchart"><div class="yax" id="yax"></div>
+    <div><div class="ubars" id="bars"></div><div class="udays" id="days"></div></div></div>
+  </div>
+
+  <div class="uc">
+   <div class="uth"><svg class="ui"><use href="#u-layers"/></svg><div><b>Files by Format</b><small>Distribution across file formats</small></div></div>
+   <div class="udn"><div class="ring" id="ring"><div><svg class="ui" style="color:#7c3aed"><use href="#u-layers"/></svg><b id="rTotal">0</b><span>Files</span></div></div><div class="ulg" id="legend"></div></div>
+  </div>
+ </div>
+ <div style="display:none"><select id="index"><option>logs-test</option></select><select id="type"><option>Auto-detect</option></select></div>
+
+ <div class="uc">
+  <div class="uh">
+   <h3><svg class="ui"><use href="#u-doc"/></svg>Uploaded Files History</h3>
+   <div class="usearch"><svg class="ui"><use href="#u-search"/></svg><input id="find" placeholder="Search files..."></div>
+   <select id="format"><option value="">All Formats</option><option value="csv">CSV</option><option value="json">JSON</option><option value="txt">TXT</option><option value="log">LOG</option></select>
+   <div class="ucount" id="count"></div>
+  </div>
+  <table class="ut2">
+   <thead><tr><th>Filename</th><th>Format</th><th>Size</th><th>Records</th><th>Uploaded At</th><th>Status</th><th>Actions</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+  <div class="upg"><span id="range"></span>
+   <div><button id="bFirst" title="First">&laquo;</button><button id="bPrev">Previous</button><span class="cur" id="pageInfo"></span><button id="bNext">Next</button><button id="bLast" title="Last">&raquo;</button></div>
+  </div>
+ </div>
+</main>
+
+<dialog id="detail"><b>File details</b><pre id="json"></pre><button class="ubtn" onclick="document.getElementById('detail').close()">Close</button></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const EXTS=['csv','json','txt','log'],PER=10;
+const COLORS={json:'#7c3aed',csv:'#06b6d4',txt:'#f59e0b',log:'#e11d48'};
+let selectedFile=null,files=[],shown=[],page=1;
+
+function showMessage(t,type){$('message').textContent=t;$('message').className='umsg '+type}
+function sizeText(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
+function parseDate(v){if(!v)return null;const s=String(v);return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s)?s:s+'Z')}
+const dateText=v=>{const d=parseDate(v);return d?d.toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'—'};
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const icon=n=>`<svg class="ui"><use href="#u-${n}"/></svg>`;
+const isOk=f=>['uploaded','success','indexed'].includes(String(f.status||'uploaded').toLowerCase());
+
+function chooseFile(file){
+ if(!file)return;
+ const ext=file.name.split('.').pop().toLowerCase();
+ if(!EXTS.includes(ext)){showMessage('Only CSV, JSON, TXT and LOG files are supported.','err');return}
+ if(file.size>100*1024*1024){showMessage('Maximum file size is 100 MB.','err');return}
+ if(file.size===0){showMessage('The selected file is empty.','err');return}
+ selectedFile=file;
+ $('filename').textContent=file.name;
+ $('filesize').textContent=sizeText(file.size)+' · '+ext.toUpperCase();
+ $('fileinfo').style.display='block';
+ $('type').innerHTML='<option>'+ext.toUpperCase()+'</option>';
+ $('upload').disabled=false;
+ $('message').className='umsg';
+}
+const drop=$('drop');
+drop.addEventListener('click',e=>{if(e.target.closest('button')||e.target===$('file'))return;$('file').click()});
+$('file').addEventListener('change',e=>chooseFile(e.target.files[0]));
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');chooseFile(e.dataTransfer.files[0])});
+
+$('upload').addEventListener('click',async()=>{
+ if(!selectedFile)return;
+ const data=new FormData();data.append('file',selectedFile);
+ $('upload').disabled=true;$('uploadText').textContent='Uploading...';
+ try{
+  const r=await fetch('/upload',{method:'POST',body:data});
+  const res=await r.json();
+  if(!r.ok)throw new Error(res.error||'Upload failed');
+  showMessage('Success! '+res.indexed_count+' / '+res.records_count+' records indexed in '+res.index+'.','ok');
+  selectedFile=null;$('file').value='';$('fileinfo').style.display='none';
+  $('type').innerHTML='<option>Auto-detect</option>';
+  page=1;await loadFiles();
+ }catch(e){showMessage(e.message,'err')}
+ finally{$('upload').disabled=!selectedFile;$('uploadText').textContent='Upload'}
+});
+
+function renderStats(){
+ const today=new Date().toDateString();
+ const sameDay=(f,d)=>{const x=parseDate(f.uploaded_at);return x&&x.toDateString()===d};
+ $('sTotal').textContent=files.length;
+ $('sToday').textContent=files.filter(f=>sameDay(f,today)).length;
+ $('sSize').textContent=sizeText(files.reduce((a,f)=>a+(f.size_bytes||0),0));
+ const okN=files.filter(isOk).length,totB=files.reduce((a,f)=>a+(f.size_bytes||0),0);
+ $('sOk').textContent=okN;
+ $('sFmt').textContent=new Set(files.map(f=>String(f.format||'').toLowerCase())).size+' formats';
+ $('sPct').textContent=files.length?Math.round(okN/files.length*100)+'%':'0%';
+ $('sAvg').textContent=files.length?sizeText(Math.round(totB/files.length))+' avg':'—';
+
+ const days=[];
+ for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
+ const counts=days.map(d=>files.filter(f=>sameDay(f,d.toDateString())).length);
+ const mx=Math.max(...counts);
+ let axis=Math.max(4,Math.ceil(mx/4)*4);
+ if(mx>=axis)axis+=4;
+ const ticks=[];for(let k=4;k>=0;k--)ticks.push(Math.round(axis/4*k));
+ const col=(i,c)=>c===0?'#8b5cf6':(i===6?'#34d399':(i===5?'#8b5cf6':'#3b82f6'));
+ $('yax').innerHTML=ticks.map(v=>`<span>${v}</span>`).join('');
+ $('bars').innerHTML=counts.map((c,i)=>`<div class="col"><div class="v">${c}</div><div class="bar" style="height:${(c/axis*7).toFixed(2)}rem;background:${col(i,c)}"></div></div>`).join('');
+ $('days').innerHTML=days.map(d=>`<span>${d.toLocaleString('en-US',{month:'short',day:'2-digit'})}</span>`).join('');
+
+ const fm={};
+ files.forEach(f=>{const k=String(f.format||'other').toLowerCase();fm[k]=(fm[k]||0)+1});
+ const keys=Object.keys(fm).sort((a,b)=>fm[b]-fm[a]),total=files.length;
+ $('rTotal').textContent=total;
+ let acc=0;
+ const G=keys.length>1?.8:0;
+ const parts=keys.map(k=>{const a=acc/total*100;acc+=fm[k];const e=acc/total*100;return (COLORS[k]||'#94a3b8')+' '+a+'% '+(e-G)+'%,#fff '+(e-G)+'% '+e+'%'});
+ $('ring').style.background=total?'conic-gradient('+parts.join(',')+')':'#eee';
+ $('legend').innerHTML=keys.map(k=>`<div><i style="background:${COLORS[k]||'#94a3b8'}"></i><em>${esc(k.toUpperCase())}</em><span>${Math.round(fm[k]/total*100)}% (${fm[k]})</span></div>`).join('');
+}
+
+function render(){
+ const q=$('find').value.toLowerCase(),fm=$('format').value;
+ shown=files.filter(f=>String(f.filename||'').toLowerCase().includes(q)&&(!fm||String(f.format||'').toLowerCase()===fm));
+ const pages=Math.max(1,Math.ceil(shown.length/PER));
+ if(page>pages)page=pages;
+ const start=(page-1)*PER,slice=shown.slice(start,start+PER);
+ $('rows').innerHTML=slice.length?slice.map((f,i)=>{
+  const format=String(f.format||'').toLowerCase();
+  const records=f.records_count??f.record_count??f.rows_count??'—';
+  const ok=isOk(f),idx=start+i;
+  return `<tr>
+   <td><div class="uname" title="${esc(f.filename)}">${icon('doc')}${esc(f.filename)}</div></td>
+   <td><span class="ubadge ${esc(format)}">${esc(format.toUpperCase())}</span></td>
+   <td>${sizeText(f.size_bytes||0)}</td>
+   <td>${records==='—'?'—':Number(records).toLocaleString('en-US')}</td>
+   <td>${esc(dateText(f.uploaded_at))}</td>
+   <td><span class="ustate ${ok?'':'other'}">${icon('tick')}${ok?'Success':esc(f.status)}</span></td>
+   <td><div class="uacts">
+    <button title="View details" onclick="view(${idx})">${icon('eye')}</button>
+    <button title="Download" onclick="downloadFile('${esc(f.file_id)}')">${icon('down')}</button>
+    <button class="del" title="Delete" onclick="deleteFile('${esc(f.file_id)}')">${icon('trash')}</button>
+   </div></td></tr>`;
+ }).join(''):'<tr><td colspan="7" class="uempty">No files found</td></tr>';
+ $('count').textContent=shown.length+' files';
+ $('range').textContent=shown.length?('Showing '+(start+1)+'–'+(start+slice.length)+' of '+shown.length):'';
+ $('pageInfo').textContent='Page '+page+' / '+pages;
+ $('bFirst').disabled=$('bPrev').disabled=page<=1;
+ $('bNext').disabled=$('bLast').disabled=page>=pages;
+ $('bLast').dataset.p=pages;
+}
+$('bFirst').onclick=()=>{page=1;render()};
+$('bPrev').onclick=()=>{page--;render()};
+$('bNext').onclick=()=>{page++;render()};
+$('bLast').onclick=()=>{page=Number($('bLast').dataset.p);render()};
+$('find').addEventListener('input',()=>{page=1;render()});
+$('format').addEventListener('change',()=>{page=1;render()});
+
+async function loadFiles(){
+ try{
+  const r=await fetch('/files');const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Unable to load files');
+  files=d.files||[];renderStats();render();
+ }catch(e){$('rows').innerHTML='<tr><td colspan="7" class="uempty">'+esc(e.message)+'</td></tr>'}
+}
+function view(i){$('json').textContent=JSON.stringify(shown[i],null,2);$('detail').showModal()}
+async function downloadFile(id){
+ try{
+  const r=await fetch('/files/'+encodeURIComponent(id)+'/download');
+  if(!r.ok){const d=await r.json();throw new Error(d.error||'Download failed')}
+  const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=files.find(f=>f.file_id===id)?.filename||'download';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(e){showMessage(e.message,'err')}
+}
+async function deleteFile(id){
+ if(!confirm('Delete this uploaded file?'))return;
+ try{
+  const r=await fetch('/files/'+encodeURIComponent(id),{method:'DELETE'});
+  if(!r.ok){const d=await r.json();throw new Error(d.error||'Delete failed')}
+  await loadFiles();
+ }catch(e){showMessage(e.message,'err')}
+}
+async function loadHealth(){
+ let ok=false,text='Backend unavailable';
+ try{
+  const r=await fetch('/dashboard/data');
+  if(!r.ok)throw new Error('x');
+  const d=await r.json();
+  ok=Object.values(d.services).every(v=>v.status==='up');
+  text=ok?'All systems operational':'Degraded services';
+ }catch(e){}
+ $('pill').textContent=text;$('pill').className='upill'+(ok?'':' bad');
+}
+function refreshAll(){
+ $('now').textContent=new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ loadHealth();loadFiles();
+}
+refreshAll();
+</script>
+</body>
+</html>

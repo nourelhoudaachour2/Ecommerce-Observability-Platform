@@ -54,10 +54,31 @@ def test_empty_file(client):
 
 
 def test_unsupported_format(client):
-    data = {"file": (io.BytesIO(b"test"), "file.txt")}
+    data = {"file": (io.BytesIO(b"test"), "file.pdf")}
     response = client.post(
         "/upload", data=data, content_type="multipart/form-data"
     )
+    assert response.status_code == 415
+def test_upload_valid_txt(client):
+    content = b"Payment accepted\nPayment declined\n"
+    data = {"file": (io.BytesIO(content), "logs.txt")}
+
+    response = client.post(
+        "/upload", data=data, content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 201
+    assert response.json["format"] == "txt"
+    assert response.json["preview_count"] == 2
+
+
+def test_upload_xml_rejected(client):
+    data = {"file": (io.BytesIO(b"<logs></logs>"), "logs.xml")}
+
+    response = client.post(
+        "/upload", data=data, content_type="multipart/form-data"
+    )
+
     assert response.status_code == 415
 
 
