@@ -1,0 +1,26 @@
+import fakeredis
+import mongomock
+import pytest
+
+from app import create_app
+
+
+@pytest.fixture(autouse=True)
+def open_access(request, monkeypatch):
+    """Les tests des autres modules ne passent pas par le login (voir test_auth.py)."""
+    if request.module.__name__.split(".")[-1] not in ("test_auth",):
+        monkeypatch.setattr("app.services.auth.access_error", lambda: None)
+
+
+@pytest.fixture
+def auth_app(monkeypatch):
+    """Application avec le vrai controle d'acces, MongoDB et Redis en memoire."""
+    monkeypatch.setenv("ADMIN_EMAIL", "Admin@Example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "FirstPass1")
+    store = fakeredis.FakeRedis()
+    monkeypatch.setattr("app.services.auth.redis_client", lambda: store)
+    monkeypatch.setattr("app.MongoClient", mongomock.MongoClient)
+    app = create_app()
+    app.config["TESTING"] = True
+    app.session_interface.client = store
+    return app

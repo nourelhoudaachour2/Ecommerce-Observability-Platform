@@ -1,0 +1,20 @@
+{% extends "_auth_base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+{% import "_auth_icons.html" as icon %}
+<h1>Welcome to <em>NEXORA</em></h1>
+<p class="lead">Sign in to access your observability platform</p>
+{% if error %}<p class="msg" role="alert">{{ error }}</p>{% endif %}
+<form method="post">
+  <label class="f" for="email">{{ icon.mail() }}Email address</label>
+  <div class="in"><input id="email" name="email" type="email" value="{{ email }}" placeholder="Enter your email" autocomplete="username" required></div>
+  <label class="f" for="password">{{ icon.lock() }}Password</label>
+  <div class="in pw"><input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>{{ icon.reveal() }}</div>
+  <div class="row">
+    <label class="keep"><input type="checkbox" name="remember">Remember me</label>
+    <button class="link" type="button" onclick="document.getElementById('forgot').hidden=false">Forgot password?</button>
+  </div>
+  <p class="msg info" id="forgot" role="status" hidden>Ask your administrator to reset it. You will get a temporary password.</p>
+  <button class="go">{{ icon.enter() }}Log In</button>
+</form>
+{% endblock %}

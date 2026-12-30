@@ -1,0 +1,40 @@
+{% if current_user.is_authenticated %}
+{% if current_user.is_admin %}
+  <a class="nav{{ ' active' if request.path == '/users' }}" href="/users"><svg class="ic" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.700-6 6-6s6 2.700 6 6M16 5.200a3.500 3.500 0 0 1 0 5.600M17.500 14.300c2 .8 3.500 3 3.500 5.700"/></svg>Users</a>
+{% endif %}
+  <details class="user" id="userBox">
+    <summary><span class="avatar">{{ current_user.name[0]|upper }}</span><span class="who"><b title="{{ current_user.email }}">{{ current_user.name }}</b><small>{{ current_user.role|capitalize }}</small></span></summary>
+    <div class="userMenu">
+      <a href="/change-password">Change password</a>
+      <form method="post" action="/logout"><button>Log out</button></form>
+    </div>
+  </details>
+<style>
+.sidebar details.user{display:block;position:relative}
+.user summary{display:flex;align-items:center;gap:.85rem;cursor:pointer;list-style:none;min-width:0}
+.user summary::-webkit-details-marker{display:none}
+.user summary:focus-visible{outline:2px solid #a78bfa;outline-offset:4px;border-radius:.6rem}
+.user .avatar{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;border-radius:50%;background:#e4d9ff;color:#5b2fd6;font-weight:800}
+.user .who{min-width:0}.user .who b,.user .who small{display:block;overflow:hidden;text-overflow:ellipsis}
+.userMenu{position:absolute;left:0;right:0;bottom:calc(100% + .5rem);background:#fff;border-radius:.7rem;padding:.35rem;box-shadow:0 .6rem 1.8rem rgba(5,8,40,.45)}
+.userMenu a,.userMenu button{display:block;width:100%;padding:.7rem .8rem;border:0;border-radius:.5rem;background:none;color:#141a45;font:600 .88rem 'Plus Jakarta Sans',Arial,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.userMenu a:hover,.userMenu button:hover{background:#f1effc}.userMenu form{margin:0}
+{% if current_user.role == 'viewer' %}
+/* Lecture seule : le serveur refuse aussi ces actions */
+#upload,#start,#drop button,.del,.ab.inv,.ab.res,.ab.reo,[onclick="runDetection()"],[data-act="del"]{display:none!important}
+#drop{pointer-events:none;opacity:.55}
+{% endif %}
+</style>
+<script>
+/* Session expiree : retour au login. Action interdite : message clair. */
+(() => {
+  const send = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const response = await send(...args);
+    if(response.status === 401) location.href = '/login?next=' + encodeURIComponent(location.pathname);
+    return response;
+  };
+  document.addEventListener('click', e => { const box = document.getElementById('userBox'); if(!box.contains(e.target)) box.open = false; });
+})();
+</script>
+{% endif %}

@@ -1,8 +1,15 @@
+import base64
 import json
+import os
 import urllib.request
 import urllib.error
 
 API_URL = "http://localhost:5000/alerts"
+
+# Compte admin ou analyst : NEXORA_EMAIL=... NEXORA_PASSWORD=... python3 scripts/seed_alert_rules.py
+AUTH = "Basic " + base64.b64encode(
+    f"{os.getenv('NEXORA_EMAIL', '')}:{os.getenv('NEXORA_PASSWORD', '')}".encode()
+).decode()
 
 RULES = [
     ("Server Error", "Detect HTTP 500 errors",
@@ -55,7 +62,9 @@ RULES = [
 
 
 def main():
-    with urllib.request.urlopen(API_URL, timeout=15) as response:
+    with urllib.request.urlopen(
+        urllib.request.Request(API_URL, headers={"Authorization": AUTH}), timeout=15
+    ) as response:
         existing = json.load(response)["alerts"]
 
     existing_names = {
@@ -86,7 +95,7 @@ def main():
         request = urllib.request.Request(
             API_URL,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "Authorization": AUTH},
             method="POST"
         )
 
