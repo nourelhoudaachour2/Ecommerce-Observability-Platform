@@ -136,7 +136,7 @@ def simulator_batch():
     from datetime import datetime, timezone
     from flask import request, jsonify, current_app
     from elasticsearch import Elasticsearch, helpers
-    from elasticsearch.exceptions import ElasticsearchException
+    from app.es_errors import ElasticsearchException
 
     services_allowed = [
         "auth-service", "catalog-service", "cart-service",

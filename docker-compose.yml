@@ -8,12 +8,13 @@ services:
     restart: unless-stopped
     environment:
       - discovery.type=single-node
+      - xpack.security.enabled=false
       - bootstrap.memory_lock=false
       - ES_JAVA_OPTS=${ES_JAVA_OPTS}
     ports:
       - "127.0.0.1:${ES_PORT}:9200"
     volumes:
-      - esdata:/usr/share/elasticsearch/data
+      - esdata8:/usr/share/elasticsearch/data
     networks: [obs-net]
     healthcheck:
       test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
@@ -29,10 +30,11 @@ services:
     environment:
       - LS_JAVA_OPTS=${LS_JAVA_OPTS}
       - XPACK_MONITORING_ENABLED=false
+      - PIPELINE_ECS_COMPATIBILITY=disabled
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
       - ./data:/data:ro
-      - logstashdata:/usr/share/logstash/data
+      - logstashdata8:/usr/share/logstash/data
     networks: [obs-net]
     depends_on:
       elasticsearch:
@@ -128,6 +130,8 @@ services:
     env_file: .env
     environment:
       - ALERT_INTERVAL_SECONDS=60
+    healthcheck:
+      disable: true
     command: ["python", "-m", "app.services.alert_worker"]
     networks: [obs-net]
     depends_on:
@@ -186,8 +190,8 @@ networks:
     driver: bridge
 
 volumes:
-  esdata:
+  esdata8:
   mongodata:
   redisdata:
-  logstashdata:
+  logstashdata8:
   kafkadata:

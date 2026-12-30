@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, jsonify
 from elasticsearch import Elasticsearch
-from elasticsearch.exceptions import ElasticsearchException
+from app.es_errors import ElasticsearchException
 
 bp = Blueprint("stats", __name__)
 

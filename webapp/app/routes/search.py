@@ -6,7 +6,8 @@ import csv
 import io
 
 from elasticsearch import Elasticsearch
-from elasticsearch.exceptions import ElasticsearchException, NotFoundError
+from elasticsearch import NotFoundError
+from app.es_errors import ElasticsearchException
 from pymongo.errors import PyMongoError
 from bson import ObjectId
 
