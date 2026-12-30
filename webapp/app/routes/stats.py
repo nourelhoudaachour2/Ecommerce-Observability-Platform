@@ -23,16 +23,16 @@ def get_stats():
         es = Elasticsearch([current_app.config["ES_URL"]])
 
         response = es.search(
-            index="logs-test",
+            index="logs-ecommerce",
             body={
                 "size": 0,
                 "track_total_hits": True,
                 "aggs": {
                     "by_level": {
-                        "terms": {"field": "level.keyword", "size": 20}
+                        "terms": {"field": "level", "size": 20}
                     },
                     "by_service": {
-                        "terms": {"field": "service.keyword", "size": 50}
+                        "terms": {"field": "service", "size": 50}
                     },
                     "by_status": {
                         "terms": {"field": "status_code", "size": 20}

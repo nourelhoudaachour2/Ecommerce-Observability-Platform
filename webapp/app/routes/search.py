@@ -17,7 +17,8 @@ from app.services.intelligent_search import fuzzy_text_query
 bp = Blueprint("search", __name__)
 
 CACHE_TTL = 300
-INDEX = "logs-test"
+INDEX = "logs-ecommerce"
+TEXT_FIELDS = ["message", "event.text", "service.text", "endpoint.text"]
 
 
 def get_es():
@@ -146,7 +147,7 @@ def search_logs():
         for field in ("level", "service"):
             value = request.args.get(field)
             if value:
-                filters.append({"term": {f"{field}.keyword": value}})
+                filters.append({"term": {field: value}})
 
         status_code = request.args.get("status_code", type=int)
         if status_code is not None:
@@ -170,7 +171,7 @@ def search_logs():
                 "bool": {
                     "must": [fuzzy_text_query(
                         query_text,
-                        ["message", "event", "service", "endpoint"]
+                        TEXT_FIELDS
                     )],
                     "filter": filters
                 }
@@ -283,7 +284,7 @@ def advanced_search_logs():
                 if not isinstance(value, str):
                     return jsonify(error=f"{field} must be a string"), 400
                 if value:
-                    filters.append({"term": {f"{field}.keyword": value}})
+                    filters.append({"term": {field: value}})
 
         status_code = filters_data.get("status_code")
         if status_code is not None:
@@ -295,7 +296,7 @@ def advanced_search_logs():
         if query_text.strip():
             must.append(fuzzy_text_query(
                 query_text,
-                ["message", "event", "service", "endpoint"]
+                TEXT_FIELDS
             ))
 
         query = {"bool": {"filter": filters, "must": must}}
@@ -359,7 +360,7 @@ def export_logs():
                 if not isinstance(value, str):
                     return jsonify(error=f"{field} must be a string"), 400
                 if value:
-                    filters.append({"term": {f"{field}.keyword": value}})
+                    filters.append({"term": {field: value}})
 
         status_code = filters_data.get("status_code")
         if status_code is not None:
@@ -372,7 +373,7 @@ def export_logs():
             must.append({
                 "multi_match": {
                     "query": query_text.strip(),
-                    "fields": ["message", "event", "service", "endpoint"]
+                    "fields": TEXT_FIELDS
                 }
             })
 

@@ -89,7 +89,7 @@ def dashboard_data():
 
     try:
         today = es.count(
-            index="logs-test",
+            index="logs-ecommerce",
             body={"query": {"range": {"timestamp": {"gte": "now/d"}}}},
         )["count"]
     except Exception:
@@ -97,7 +97,7 @@ def dashboard_data():
 
     try:
         res = es.search(
-            index="logs-test",
+            index="logs-ecommerce",
             body={
                 "size": 3,
                 "sort": [{"timestamp": {"order": "desc"}}],
@@ -227,7 +227,7 @@ def simulator_batch():
             "amount": round(random.uniform(5, 500), 2)
         }
         generated_logs.append(log)
-        actions.append({"_index": "logs-test", "_source": log})
+        actions.append({"_index": "logs-ecommerce", "_source": log})
 
     try:
         from app.services.kafka.producer import publish_logs
@@ -263,7 +263,7 @@ def simulator_today_logs():
     try:
         es = Elasticsearch([current_app.config["ES_URL"]])
         result = es.search(
-            index="logs-test",
+            index="logs-ecommerce",
             body={
                 "size": 5000,
                 "query": {

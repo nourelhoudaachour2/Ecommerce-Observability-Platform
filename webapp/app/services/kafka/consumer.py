@@ -10,7 +10,7 @@ logger = logging.getLogger("kafka-consumer")
 
 TOPIC = "ecommerce-logs"
 GROUP = "ecommerce-log-processors"
-INDEX = "logs-test"
+INDEX = "logs-ecommerce"
 BATCH_SIZE = 50
 
 
