@@ -49,6 +49,8 @@ def create_app():
     from .routes.users import bp as users_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
+    from .routes.dashboards import bp as dashboards_bp
+    app.register_blueprint(dashboards_bp)
 
     # Sessions dans Redis, puis controle d'acces avant chaque requete
     app.config["SESSION_REDIS"] = redis.Redis(

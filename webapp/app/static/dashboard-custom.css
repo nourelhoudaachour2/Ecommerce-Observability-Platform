@@ -1,0 +1,48 @@
+/* Dashboard personnalise. Sans personnalisation, seule la mise en forme du bouton s'applique. */
+.btn.light{width:auto;padding:0 1rem;background:#fff!important;color:var(--olive-dark)!important;border:1px solid #cfd6b0;box-shadow:none!important}
+.btn.light:hover{background:var(--sage)!important}
+.actions:has(.light){gap:1.1rem}
+
+/* Les blocs visibles remplissent toujours la largeur */
+.main.custom{display:flex;flex-direction:column}
+.main.custom>.topbar{align-self:stretch;height:6.4375rem;flex:none}
+.main.custom>.kpis{height:10.4rem;flex:none;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.main.custom>.sec{height:3.5625rem;flex:none}
+.main.custom>.row,.main.custom [hidden],.mine[hidden]{display:none!important}
+.mine{display:flex;flex-wrap:wrap;gap:.9375rem}
+.mine>.card{flex:1 1 30%;height:17.9375rem}
+.mine>[data-block=health]{flex-basis:38%}
+.mine>[data-block=recent-logs]{flex-basis:55%}
+.mine .tw{height:12.4rem}
+.note{display:grid;place-items:center;position:absolute;inset:0;color:var(--muted);font-size:.9rem;font-weight:600;text-align:center}
+.note[hidden]{display:none}
+
+/* Fenetre Customize */
+#customize{border:0;border-radius:1rem;padding:0;width:min(44rem,94vw);max-height:88vh;color:var(--ink);box-shadow:0 1.5rem 4rem rgba(26,30,9,.35)}
+#customize[open]{display:flex;flex-direction:column}
+#customize::backdrop{background:rgba(25,29,8,.5)}
+#customize header{padding:1.4rem 1.6rem .9rem}
+#customize h2{margin:0;font-size:1.35rem}
+#customize header p{margin:.25rem 0 0;color:var(--muted);font-size:.9rem}
+#customize .body{overflow-y:auto;padding:0 1.6rem;flex:1;min-height:0}
+#customize h3{margin:.8rem 0 .4rem;font-size:.95rem;color:var(--olive-dark)}
+#customize ul{list-style:none;margin:0 0 .6rem;padding:0}
+#customize li{display:flex;align-items:center;gap:.6rem;min-height:2.75rem;border-bottom:1px solid var(--line)}
+#customize li label{flex:1;display:flex;align-items:center;gap:.7rem;font-size:.92rem;font-weight:600;cursor:pointer}
+#customize input{width:1.1rem;height:1.1rem;flex:none}
+#customize li.off label{color:var(--muted)}
+#customize em{font-style:normal;font-size:.72rem;font-weight:700;padding:.1rem .5rem;border-radius:1rem;background:var(--sage);color:var(--olive-dark)}
+#customize select{height:2rem;max-width:10.5rem;padding:0 .4rem;border:1px solid #d5d2c2;border-radius:.5rem;background:#fff;color:var(--ink);font:600 .8rem 'Plus Jakarta Sans',Arial,sans-serif}
+#customize .move{width:2rem;height:2rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;color:var(--olive-dark);font-size:1rem;cursor:pointer}
+#customize .move:hover{background:var(--sage)}
+#customize .move:disabled{opacity:.3;cursor:default}
+#customize footer{display:flex;align-items:center;gap:.7rem;padding:1rem 1.6rem 1.3rem;border-top:1px solid var(--line)}
+#customize footer .btn{width:auto;padding:0 1.2rem}
+#customize .problem{flex:1;color:#a3183a;font-size:.85rem;font-weight:600}
+@media(max-width:900px){
+  .main.custom>.topbar,.main.custom>.kpis{height:auto}
+  .main.custom>.kpis{grid-template-columns:1fr 1fr}
+  .mine>.card{flex-basis:100%!important;height:auto;min-height:17.9375rem}
+  #customize li{flex-wrap:wrap;padding:.4rem 0}
+}
+@media(max-width:900px){.topbar{flex-wrap:wrap;gap:.8rem}.actions{flex-wrap:wrap;gap:.8rem!important}}

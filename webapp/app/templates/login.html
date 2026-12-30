@@ -1,9 +1,10 @@
-{% extends "_auth_base.html" %}
+{% extends "account-layout.html" %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-{% import "_auth_icons.html" as icon %}
-<h1>Welcome to <em>NEXORA</em></h1>
-<p class="lead">Sign in to access your observability platform</p>
+{% import "account-icons.html" as icon %}
+<img class="art" src="{{ url_for('static', filename='login-illustration.jpg') }}" width="928" height="380" alt="">
+<h1>Sign in to your account</h1>
+<p class="lead">Access the observability platform</p>
 {% if error %}<p class="msg" role="alert">{{ error }}</p>{% endif %}
 <form method="post">
   <label class="f" for="email">{{ icon.mail() }}Email address</label>
