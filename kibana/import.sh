@@ -9,3 +9,8 @@ curl -fsS -X POST "$KIBANA/api/saved_objects/_import?overwrite=${OVERWRITE:-fals
   -H "kbn-xsrf: true" \
   -F "file=@$DIR/nexora_dashboard.ndjson"
 echo
+
+# Des barres plus larges et plus lisibles pour les dates (25 au lieu de 50 par graphique).
+curl -sS -o /dev/null -X POST "$KIBANA/api/kibana/settings" \
+  -H "kbn-xsrf: true" -H "Content-Type: application/json" \
+  -d '{"changes":{"histogram:barTarget":25}}' || true

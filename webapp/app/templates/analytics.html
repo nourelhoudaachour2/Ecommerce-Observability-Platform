@@ -63,9 +63,9 @@ body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto;background:#
 @media(min-width:901px){.sidebar{width:15.75rem}.main{margin-left:15.75rem}}
 
 /* PAGE KIBANA */
-body{background:#fff;height:100vh;overflow:hidden}
+body{background:#fff;height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
 body::before{display:none}
-.main{height:100vh;display:flex;flex-direction:column;gap:1rem;padding:1.4rem 1.5rem 1.2rem 1.25rem}
+.main{height:auto;min-height:100vh;display:flex;flex-direction:column;gap:1rem;padding:1.4rem 1.5rem 1.2rem 1.25rem}
 .topbar{align-self:stretch;flex:none}
 .bar{display:flex;align-items:center;gap:.9rem;flex:none;padding:0 .35rem}
 .bar label{font-size:.88rem;font-weight:600;color:#4f5f9a}
@@ -73,8 +73,8 @@ body::before{display:none}
 .bar .live{margin-left:auto;font-size:.84rem;font-weight:600;color:#4f5f9a}
 .ghost{display:flex;align-items:center;gap:.55rem;height:2.4rem;padding:0 1.1rem;border:1.5px solid #c4b5fd;border-radius:.8rem;color:#5b21d6;font-weight:700;font-size:.88rem;text-decoration:none;background:#fff}
 .ghost:hover{background:#f6f2ff}
-.frame{position:relative;flex:1;min-height:0;border:1px solid rgba(30,40,100,.1);border-radius:.9rem;overflow:hidden;box-shadow:0 .25rem 1rem rgba(30,40,100,.07);background:#fff}
-.frame iframe{width:100%;height:100%;border:0;display:block}
+.frame{position:relative;flex:none;height:60vh;border:1px solid rgba(30,40,100,.1);border-radius:.9rem;overflow:hidden;box-shadow:0 .25rem 1rem rgba(30,40,100,.07);background:#fff}
+.frame iframe{width:100%;height:100%;border:0;display:block;transform-origin:0 0}
 .off{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;text-align:center;padding:2rem;background:#fff}
 .off.show{display:flex}
 .off b{font-size:1.3rem}.off p{margin:0;color:#4f5f9a;font-weight:500}
@@ -82,7 +82,7 @@ body::before{display:none}
 @media(max-width:900px){
   html{font-size:14px}body{height:auto;overflow:auto}.sidebar{display:none}
   .main{margin-left:0;height:auto;padding:1rem}.topbar,.actions,.bar{flex-wrap:wrap;gap:.8rem}
-  .frame{flex:none;height:80vh}.bar .live{margin-left:0}
+  .bar .live{margin-left:0}
 }
 </style>
 </head>
@@ -156,7 +156,16 @@ const DASHBOARD = {{ dashboard_id|tojson }};
 
 function dashboardUrl(embed){
   const state = `_g=(filters:!(),refreshInterval:(pause:!f,value:30000),time:(from:'${$('period').value}',to:now))`;
-  return `${KIBANA}/app/dashboards#/view/${DASHBOARD}?${embed ? 'embed=true&' : ''}${state}`;
+  return `${KIBANA}/app/dashboards#/view/${DASHBOARD}?${embed ? 'embed=true&hide-filter-bar=true&' : ''}${state}`;
+}
+// Kibana a des tailles fixes : on l'affiche a sa largeur ideale, puis on le reduit pour remplir la page.
+const IDEAL_WIDTH = 1500, DASHBOARD_HEIGHT = 1030;
+function fit(){
+  const box = document.querySelector('.frame'), k = $('kibana'), w = box.clientWidth;
+  if(w < 480){ box.style.height = '80vh'; k.style.cssText = ''; return; }
+  const scale = Math.min(1, w / IDEAL_WIDTH);
+  k.style.width = w / scale + 'px'; k.style.height = DASHBOARD_HEIGHT + 'px'; k.style.transform = `scale(${scale})`;
+  box.style.height = Math.ceil(DASHBOARD_HEIGHT * scale) + 'px';
 }
 function offline(title, text){
   $('offTitle').textContent = title; $('offText').textContent = text;
@@ -173,11 +182,13 @@ async function load(){
     $('off').classList.remove('show');
     $('pill').className = 'pill'; $('pill').textContent = 'Kibana connected';
     // Nouvelle iframe : un simple changement apres le # ne rechargerait pas Kibana.
-    const next = $('kibana').cloneNode(); next.src = dashboardUrl(true); $('kibana').replaceWith(next);
+    const next = $('kibana').cloneNode(); next.src = dashboardUrl(true); $('kibana').replaceWith(next); fit();
   }catch(e){ offline('Backend unavailable', 'NEXORA could not check Kibana. Select Refresh to try again.'); }
 }
+window.addEventListener('resize', fit);
 $('refresh').addEventListener('click', load);
 $('period').addEventListener('change', load);
+fit();
 load();
 </script>
 </body>
