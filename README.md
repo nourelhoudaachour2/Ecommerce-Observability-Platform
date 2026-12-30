@@ -109,6 +109,14 @@ git clone https://github.com/nourelhoudaachour2/Ecommerce-Observability-Platform
 cd Ecommerce-Observability-Platform
 ```
 
+### Configure the Environment
+
+```bash
+cp .env.example .env
+```
+
+Then set `MONGO_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `SECRET_KEY` in `.env`. The first administrator is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the login page is first opened, and must then choose a new password.
+
 ### Start the Application
 
 ```bash
@@ -129,6 +137,18 @@ docker compose ps
 | Swagger Documentation | http://localhost:5000/apidocs/ |
 | Elasticsearch | http://localhost:9200 |
 | Kibana | http://localhost:5601 |
+
+## Authentication and Roles
+
+Every page and API requires a login, except `/login` and `/health`. Administrators add users on the Users page with an email and a temporary password, which the user replaces at first sign-in.
+
+| Role | Access |
+|---|---|
+| Admin | Everything, including user management |
+| Analyst | Uploads, simulator, alerts, search |
+| Viewer | Read and search only |
+
+Scripts can use HTTP Basic authentication: `curl -u email:password http://localhost:5000/stats`
 
 ## REST API Documentation
 

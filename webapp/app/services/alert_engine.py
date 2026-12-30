@@ -10,7 +10,7 @@ from pymongo import UpdateOne
 
 logger = logging.getLogger(__name__)
 
-INDEX = "logs-test"
+INDEX = "logs-ecommerce"
 DEFAULT_WINDOW = 5
 
 SEVERITIES = {"critical", "high", "warning", "info"}

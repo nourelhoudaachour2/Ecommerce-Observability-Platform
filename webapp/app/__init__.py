@@ -1,4 +1,6 @@
+import redis
 from flask import Flask
+from flask_session import Session
 from flasgger import Swagger
 from pymongo import MongoClient
 from .routes.files import bp as files_bp
@@ -6,6 +8,9 @@ from .config import Config
 from .routes.search import bp as search_bp
 from .routes.alerts import bp as alerts_bp
 from .routes.stats import bp as stats_bp
+from .services import auth
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -38,4 +43,18 @@ def create_app():
     app.register_blueprint(alerts_bp)
     from .routes.metadata import bp as metadata_bp
     app.register_blueprint(metadata_bp)
+    from .routes.analytics import bp as analytics_bp
+    app.register_blueprint(analytics_bp)
+    from .routes.auth import bp as auth_bp
+    from .routes.users import bp as users_bp
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(users_bp)
+
+    # Sessions dans Redis, puis controle d'acces avant chaque requete
+    app.config["SESSION_REDIS"] = redis.Redis(
+        host=app.config["REDIS_HOST"], port=app.config["REDIS_PORT"]
+    )
+    Session(app)
+    auth.login_manager.init_app(app)
+    app.before_request(lambda: auth.access_error())
     return app

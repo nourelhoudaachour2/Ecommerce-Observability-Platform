@@ -1,7 +1,7 @@
 {
   "index_patterns": ["logs-ecommerce"],
   "priority": 200,
-  "version": 1,
+  "version": 2,
   "_meta": {
     "description": "Template des logs e-commerce (Ecommerce-Observability-Platform)"
   },
@@ -15,17 +15,17 @@
       "properties": {
         "timestamp":        { "type": "date" },
         "level":            { "type": "keyword" },
-        "service":          { "type": "keyword" },
-        "event":            { "type": "keyword" },
+        "service":          { "type": "keyword", "fields": { "text": { "type": "text" } } },
+        "event":            { "type": "keyword", "fields": { "text": { "type": "text" } } },
         "message":          { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } } },
         "method":           { "type": "keyword" },
-        "endpoint":         { "type": "keyword" },
+        "endpoint":         { "type": "keyword", "fields": { "text": { "type": "text" } } },
         "status_code":      { "type": "short" },
         "response_time_ms": { "type": "integer" },
         "request_id":       { "type": "keyword" },
         "user_id":          { "type": "keyword" },
         "session_id":       { "type": "keyword" },
-        "ip_address":       { "type": "ip" },
+        "ip_address":       { "type": "ip", "ignore_malformed": true },
         "user_agent":       { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
         "product_id":       { "type": "integer" },
         "order_id":         { "type": "keyword" },
@@ -34,7 +34,10 @@
         "payment_method":   { "type": "keyword" },
         "file_id":          { "type": "keyword" },
         "source_file":      { "type": "keyword" },
-        "ingested_at":      { "type": "date" }
+        "upload_file_id":   { "type": "keyword" },
+        "source_filename":  { "type": "keyword" },
+        "ingested_at":      { "type": "date" },
+        "@timestamp":       { "type": "date" }
       }
     }
   }

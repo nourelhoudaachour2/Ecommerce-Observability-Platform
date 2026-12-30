@@ -4,7 +4,7 @@ from pymongo import MongoClient
 
 
 def check_elasticsearch(cfg):
-    return Elasticsearch(cfg["ES_URL"], timeout=3).ping()
+    return Elasticsearch(cfg["ES_URL"], request_timeout=3).ping()
 
 
 def check_mongodb(cfg):

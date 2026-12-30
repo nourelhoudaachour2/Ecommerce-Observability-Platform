@@ -8,12 +8,13 @@ services:
     restart: unless-stopped
     environment:
       - discovery.type=single-node
+      - xpack.security.enabled=false
       - bootstrap.memory_lock=false
       - ES_JAVA_OPTS=${ES_JAVA_OPTS}
     ports:
       - "127.0.0.1:${ES_PORT}:9200"
     volumes:
-      - esdata:/usr/share/elasticsearch/data
+      - esdata8:/usr/share/elasticsearch/data
     networks: [obs-net]
     healthcheck:
       test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
@@ -22,6 +23,19 @@ services:
       retries: 20
       start_period: 30s
 
+  # Installe le template et cree l'index avant tous les autres services
+  es-setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION}
+    container_name: es-setup
+    restart: "no"
+    entrypoint: ["/bin/bash", "/setup/setup.sh"]
+    volumes:
+      - ./elasticsearch:/setup:ro
+    networks: [obs-net]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
   logstash:
     image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION}
     container_name: logstash
@@ -29,14 +43,17 @@ services:
     environment:
       - LS_JAVA_OPTS=${LS_JAVA_OPTS}
       - XPACK_MONITORING_ENABLED=false
+      - PIPELINE_ECS_COMPATIBILITY=disabled
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
       - ./data:/data:ro
-      - logstashdata:/usr/share/logstash/data
+      - logstashdata8:/usr/share/logstash/data
     networks: [obs-net]
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:9600 || exit 1"]
       interval: 20s
@@ -54,6 +71,14 @@ services:
       - SERVER_SECURITYRESPONSEHEADERS_DISABLEEMBEDDING=false
     ports:
       - "${KIBANA_PORT}:5601"
+    # Police Plus Jakarta Sans, la meme que NEXORA, a la place de Inter
+    volumes:
+      - ./kibana/fonts/Light.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Light.woff2:ro
+      - ./kibana/fonts/Regular.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Regular.woff2:ro
+      - ./kibana/fonts/Medium.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Medium.woff2:ro
+      - ./kibana/fonts/SemiBold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-SemiBold.woff2:ro
+      - ./kibana/fonts/Bold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Bold.woff2:ro
+      - ./kibana/fonts/ExtraBold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-ExtraBold.woff2:ro
     networks: [obs-net]
     depends_on:
       elasticsearch:
@@ -64,6 +89,21 @@ services:
       timeout: 10s
       retries: 15
       start_period: 60s
+
+  # Installe le dashboard NEXORA dans Kibana au premier demarrage
+  kibana-setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION}
+    container_name: kibana-setup
+    restart: "no"
+    entrypoint: ["/bin/bash", "/setup/import.sh"]
+    environment:
+      - KIBANA_URL=http://kibana:5601
+    volumes:
+      - ./kibana:/setup:ro
+    networks: [obs-net]
+    depends_on:
+      kibana:
+        condition: service_healthy
 
   mongodb:
     image: mongo:7
@@ -110,6 +150,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
       mongodb:
         condition: service_healthy
       redis:
@@ -128,11 +170,15 @@ services:
     env_file: .env
     environment:
       - ALERT_INTERVAL_SECONDS=60
+    healthcheck:
+      disable: true
     command: ["python", "-m", "app.services.alert_worker"]
     networks: [obs-net]
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
       mongodb:
         condition: service_healthy
 
@@ -178,6 +224,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
       kafka:
         condition: service_started
 
@@ -186,8 +234,8 @@ networks:
     driver: bridge
 
 volumes:
-  esdata:
+  esdata8:
   mongodata:
   redisdata:
-  logstashdata:
+  logstashdata8:
   kafkadata:

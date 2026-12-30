@@ -1,4 +1,6 @@
 import os
+import secrets
+from datetime import timedelta
 from urllib.parse import quote_plus
 
 
@@ -19,3 +21,15 @@ class Config:
 
     REDIS_HOST = os.getenv("REDIS_HOST", "redis")
     REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+
+    # Sessions utilisateurs (stockees dans Redis)
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    SESSION_TYPE = "redis"
+    SESSION_KEY_PREFIX = "session:"
+    SESSION_PERMANENT = False  # la session se ferme avec le navigateur, sauf "Keep me signed in"
+    PERMANENT_SESSION_LIFETIME = timedelta(days=7)
+    SESSION_COOKIE_NAME = "nexora_session"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    # A mettre a true quand l'application est en HTTPS
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"

@@ -7,7 +7,7 @@ GET /logs
 Search and filter application logs stored in Elasticsearch.
 
 ## Index
-logs-test (5000 documents)
+logs-ecommerce (5000 documents)
 
 ## Query parameters
 

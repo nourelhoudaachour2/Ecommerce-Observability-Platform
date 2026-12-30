@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from flask import current_app
+from flask_login import current_user
 from pymongo.errors import PyMongoError
 
 
@@ -13,6 +14,7 @@ def record_search_history(
     result_count
 ):
     document = {
+        "user": getattr(current_user, "email", None),
         "endpoint": endpoint,
         "query": query,
         "filters": filters,

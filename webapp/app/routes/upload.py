@@ -15,7 +15,7 @@ bp = Blueprint("upload", __name__)
 
 ALLOWED_EXTENSIONS = {".csv", ".json", ".txt", ".log"}
 MAX_FILE_SIZE = 100 * 1024 * 1024
-INDEX = "logs-test"
+INDEX = "logs-ecommerce"
 
 NUMERIC_FIELDS = {
     "status_code", "response_time_ms", "product_id"

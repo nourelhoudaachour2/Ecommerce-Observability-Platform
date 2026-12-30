@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXORA | Kibana Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Styles communs : identiques au Dashboard */
+html{font-size:clamp(9px,min(.9vw,1.6vh),22px)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#f5f6fc;color:#111a3a;font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:24rem;background:radial-gradient(60% 100% at 55% 0%,rgba(167,139,250,.30),transparent 72%);pointer-events:none;z-index:0}
+.ic{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* SIDEBAR */
+.sidebar{position:fixed;inset:0 auto 0 0;width:16.5rem;overflow:hidden;background:linear-gradient(180deg,#0b1240 0%,#0f1860 55%,#1c1a7a 100%);color:#fff;padding:1.6rem 1.1rem 1.2rem;display:flex;flex-direction:column;z-index:2}
+.sidebar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 340' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d28d9' stop-opacity='0'/><stop offset='1' stop-color='%238b5cf6' stop-opacity='.55'/></linearGradient></defs><path d='M0 170C60 110 120 250 240 150V340H0Z' fill='url(%23g)'/><path d='M0 230C80 170 150 300 240 210V340H0Z' fill='%236d28d9' fill-opacity='.25'/><path d='M0 120C70 70 130 190 240 100' fill='none' stroke='%23a78bfa' stroke-opacity='.35' stroke-width='1.5'/></svg>") no-repeat bottom/100% 100%}
+.sidebar>*{position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.8rem;font-weight:800;letter-spacing:.02em;margin:0 0 1.9rem .4rem}
+.logo svg{width:2rem;height:2rem}
+.mt{font-size:.82rem;font-weight:700;letter-spacing:.06em;color:#9aa6d6;margin:1.6rem 0 .6rem .5rem}
+.mt.first{margin-top:0}
+.nav{display:flex;align-items:center;gap:.95rem;color:#e8ecff;text-decoration:none;padding:.8rem .95rem;border-radius:.8rem;font-weight:600;font-size:1.08rem;margin:.2rem 0;transition:background .15s}
+.nav:hover{background:rgba(255,255,255,.09)}
+.nav.active{background:linear-gradient(135deg,#6d4bf5,#4f3fe0);box-shadow:0 .3rem .9rem rgba(99,70,240,.45)}
+.user{margin-top:auto;display:flex;align-items:center;gap:.85rem;padding:.85rem;border-radius:.9rem;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.06)}
+.avatar{position:relative;width:2.5rem;height:2.5rem;border-radius:50%;background:#e4d9ff;color:#5b2fd6;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.avatar::after{content:"";position:absolute;right:-.05rem;bottom:.05rem;width:.7rem;height:.7rem;background:#22c55e;border:2px solid #17215f;border-radius:50%}
+.user b{display:block;font-size:1rem}.user small{font-size:.85rem;color:#b3bde6}
+
+/* MAIN */
+.main{position:relative;z-index:1;margin-left:16.5rem;height:100vh;padding:1.1rem 1.6rem 1rem 1.6rem;display:grid;grid-template-rows:auto auto auto minmax(0,1.15fr) minmax(0,1fr);gap:.9rem}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar h1{margin:0;font-size:2.3rem;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.sub{color:#4f5f9a;font-size:1.02rem;margin-top:.3rem;font-weight:500}
+.actions{display:flex;align-items:center;gap:1.5rem}
+.date{display:flex;align-items:center;gap:.55rem;font-size:1rem;font-weight:600}
+.pill{display:flex;align-items:center;gap:.5rem;border:1.5px solid #86e0a8;background:#effcf4;color:#0f9a4d;font-weight:700;font-size:.98rem;padding:.65rem 1.3rem;border-radius:2rem}
+.pill::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:currentColor}
+.pill.bad{border-color:#f7b6c2;background:#fff0f3;color:#d6334f}
+.bell{position:relative;display:flex}.bell .ic{width:1.55rem;height:1.55rem}
+.bell::after{content:"";position:absolute;top:-.1rem;right:-.1rem;width:.6rem;height:.6rem;border-radius:50%;background:#7c3aed;border:2px solid #f5f6fc}
+.btn{display:flex;align-items:center;gap:.55rem;border:0;color:#fff;font-weight:700;font-size:1.02rem;padding:.85rem 1.5rem;border-radius:.8rem;background:linear-gradient(135deg,#7c3aed,#5b21d6);box-shadow:0 .4rem 1rem rgba(124,58,237,.35);cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.08)}
+html{font-size:calc((100vw - 17px) / 104.5)}
+body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto;background:#f5f5fd}
+.sidebar{width:14.1875rem;padding:1.6rem .95rem 1.9rem;overflow-y:auto;background:linear-gradient(180deg,#121747,#131a52 60%,#11164a)}
+.sidebar::before{height:17rem;bottom:3rem;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 227 270' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%237c3aed' stop-opacity='.65'/><stop offset='1' stop-color='%237c3aed' stop-opacity='0'/></linearGradient></defs><path d='M0 90C80 80 120 180 227 140V230C140 250 80 140 0 170Z' fill='url(%23g)'/><path d='M0 95C80 85 120 185 227 145' fill='none' stroke='%23a78bfa' stroke-opacity='.5'/></svg>") no-repeat bottom/100% 100%}
+.logo{font-size:1.45rem;margin:0 0 2.1rem .6rem;gap:.7rem}.logo svg{width:1.6rem;height:1.6rem}
+.mt{font-size:.75rem;margin:1.7rem 0 .75rem .75rem}.mt.first{margin-top:0}
+.nav{white-space:nowrap;font-size:.9rem;height:2.35rem;padding:0 1rem;margin:0 0 .28rem;gap:.95rem;border-radius:.55rem;flex:none}
+.user{padding:.75rem .9rem;flex:none}.user b{font-size:.9rem}.user small{font-size:.78rem}
+
+.main{margin-left:14.1875rem;height:auto;padding:0 1.5rem 1.4375rem 1.25rem;gap:0;grid-template-rows:6.4375rem 7.5625rem 3.5625rem 17.9375rem 15.8125rem;grid-template-columns:minmax(0,1fr)}
+.topbar{padding:0 .5rem 0 .35rem;align-self:center}
+.topbar h1{font-size:2.05rem}.sub{font-size:1rem;margin-top:.15rem}
+.actions{gap:1.75rem}.date{font-size:.84rem}.date .ic{width:1.3rem;height:1.3rem}
+.pill{font-size:.81rem;height:2.4rem;padding:0 1.1rem}
+.bell .ic{width:1.6rem;height:1.6rem}
+.btn{font-size:.88rem;height:2.4rem;width:7rem;justify-content:center;padding:0}
+@media(min-width:901px){.sidebar{width:15.75rem}.main{margin-left:15.75rem}}
+
+/* PAGE KIBANA */
+body{background:#fff;height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
+body::before{display:none}
+.main{height:auto;min-height:100vh;display:flex;flex-direction:column;gap:1rem;padding:1.4rem 1.5rem 1.2rem 1.25rem}
+.topbar{align-self:stretch;flex:none}
+.bar{display:flex;align-items:center;gap:.9rem;flex:none;padding:0 .35rem}
+.bar label{font-size:.88rem;font-weight:600;color:#4f5f9a}
+.bar select{font:600 .88rem 'Plus Jakarta Sans',Arial,sans-serif;color:#111a3a;height:2.4rem;padding:0 .8rem;border:1px solid #e2e4f0;border-radius:.6rem;background:#fff}
+.bar .live{margin-left:auto;font-size:.84rem;font-weight:600;color:#4f5f9a}
+.ghost{display:flex;align-items:center;gap:.55rem;height:2.4rem;padding:0 1.1rem;border:1.5px solid #c4b5fd;border-radius:.8rem;color:#5b21d6;font-weight:700;font-size:.88rem;text-decoration:none;background:#fff}
+.ghost:hover{background:#f6f2ff}
+.frame{position:relative;flex:none;height:60vh;border:1px solid rgba(30,40,100,.1);border-radius:.9rem;overflow:hidden;box-shadow:0 .25rem 1rem rgba(30,40,100,.07);background:#fff}
+.frame iframe{width:100%;height:100%;border:0;display:block;transform-origin:0 0}
+.off{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;text-align:center;padding:2rem;background:#fff}
+.off.show{display:flex}
+.off b{font-size:1.3rem}.off p{margin:0;color:#4f5f9a;font-weight:500}
+:is(a,button,select):focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+@media(max-width:900px){
+  html{font-size:14px}body{height:auto;overflow:auto}.sidebar{display:none}
+  .main{margin-left:0;height:auto;padding:1rem}.topbar,.actions,.bar{flex-wrap:wrap;gap:.8rem}
+  .bar .live{margin-left:0}
+}
+</style>
+</head>
+<body>
+<svg style="display:none"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 17V4M7 9l5-5 5 5M5 21h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/></symbol>
+<symbol id="i-diamond" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".25"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-api" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="currentColor" fill-opacity=".1"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17.5h2M12 17.5h2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+</defs></svg>
+
+<aside class="sidebar">
+  <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 2l12 14-12 14L4 16z" fill="none" stroke="#a5a6fa" stroke-width="3" stroke-linejoin="round"/><path d="M16 10l6 6-6 6-6-6z" fill="#8b8cf7"/></svg>NEXORA</div>
+  <div class="mt first">MAIN MENU</div>
+  <a class="nav" href="/dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="nav" href="/log-explorer"><svg class="ic"><use href="#i-search"/></svg>Logs Explorer</a>
+  <a class="nav" href="/log-simulator"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Log Simulator</a>
+  <a class="nav" href="/upload-files"><svg class="ic"><use href="#i-upload"/></svg>Upload Files</a>
+  <a class="nav" href="/search-history-page"><svg class="ic"><use href="#i-clock"/></svg>Search History</a>
+  <a class="nav" href="/alerts-page"><svg class="ic"><use href="#i-diamond"/></svg>Alerts</a>
+  <div class="mt">OBSERVABILITY</div>
+  <a class="nav active" href="/analytics"><svg class="ic"><use href="#i-list"/></svg>Analytics</a>
+  <a class="nav" href="/health"><svg class="ic"><use href="#i-target"/></svg>Services Health</a>
+  <a class="nav" href="/metadata-explorer"><svg class="ic"><use href="#i-db"/></svg>Metadata Explorer</a>
+  <div class="mt">SYSTEM</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-api"/></svg>API Documentation</a>
+  {% include "_user.html" %}
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div><h1>Kibana Analytics</h1><div class="sub">Specialized log analysis powered by Elasticsearch &amp; Kibana</div></div>
+    <div class="actions">
+      <div class="date"><svg class="ic"><use href="#i-cal"/></svg><span id="now">—</span></div>
+      <div class="pill" id="pill" role="status">Checking...</div>
+      <button class="btn" id="refresh"><svg class="ic"><use href="#i-refresh"/></svg>Refresh</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <label for="period">Time range</label>
+    <select id="period">
+      <option value="now-15m">Last 15 minutes</option>
+      <option value="now-24h">Last 24 hours</option>
+      <option value="now-7d">Last 7 days</option>
+      <option value="now-30d" selected>Last 30 days</option>
+      <option value="now-90d">Last 90 days</option>
+    </select>
+    <span class="live">Auto-refresh every 30 seconds</span>
+    <a class="ghost" id="open" target="_blank" rel="noopener">Open in Kibana ↗</a>
+  </div>
+
+  <div class="frame">
+    <iframe id="kibana" title="NEXORA Kibana dashboard"></iframe>
+    <div class="off" id="off"><b id="offTitle"></b><p id="offText"></p></div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// Kibana est ouvert par le navigateur : meme machine que l'application, sauf si KIBANA_PUBLIC_URL est defini.
+const KIBANA = {{ kibana_public_url|tojson }} || `${location.protocol}//${location.hostname}:{{ kibana_port }}`;
+const DASHBOARD = {{ dashboard_id|tojson }};
+
+function dashboardUrl(embed){
+  const state = `_g=(filters:!(),refreshInterval:(pause:!f,value:30000),time:(from:'${$('period').value}',to:now))`;
+  return `${KIBANA}/app/dashboards#/view/${DASHBOARD}?${embed ? 'embed=true&hide-filter-bar=true&' : ''}${state}`;
+}
+// Kibana a des tailles fixes : on l'affiche a sa largeur ideale, puis on le reduit pour remplir la page.
+const IDEAL_WIDTH = 1500, DASHBOARD_HEIGHT = 1030;
+function fit(){
+  const box = document.querySelector('.frame'), k = $('kibana'), w = box.clientWidth;
+  if(w < 480){ box.style.height = '80vh'; k.style.cssText = ''; return; }
+  const scale = Math.min(1, w / IDEAL_WIDTH);
+  k.style.width = w / scale + 'px'; k.style.height = DASHBOARD_HEIGHT + 'px'; k.style.transform = `scale(${scale})`;
+  box.style.height = Math.ceil(DASHBOARD_HEIGHT * scale) + 'px';
+}
+function offline(title, text){
+  $('offTitle').textContent = title; $('offText').textContent = text;
+  $('off').classList.add('show');
+  $('pill').className = 'pill bad'; $('pill').textContent = title;
+}
+async function load(){
+  $('now').textContent = new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  $('open').href = dashboardUrl(false);
+  try{
+    const d = await (await fetch('/analytics/status')).json();
+    if(!d.kibana) return offline('Kibana unavailable', 'Kibana may still be starting. Wait a minute, then select Refresh.');
+    if(!d.dashboard) return offline('Dashboard not installed', 'Import kibana/nexora_dashboard.ndjson into Kibana, then select Refresh.');
+    $('off').classList.remove('show');
+    $('pill').className = 'pill'; $('pill').textContent = 'Kibana connected';
+    // Nouvelle iframe : un simple changement apres le # ne rechargerait pas Kibana.
+    const next = $('kibana').cloneNode(); next.src = dashboardUrl(true); $('kibana').replaceWith(next); fit();
+  }catch(e){ offline('Backend unavailable', 'NEXORA could not check Kibana. Select Refresh to try again.'); }
+}
+window.addEventListener('resize', fit);
+$('refresh').addEventListener('click', load);
+$('period').addEventListener('change', load);
+fit();
+load();
+</script>
+</body>
+</html>
