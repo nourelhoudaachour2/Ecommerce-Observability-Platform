@@ -31,6 +31,7 @@ PUBLIC = {"auth.login", "main.health", "static"}
 ALL_ROLES = {
     "auth.logout", "auth.change_password",
     "search.advanced_search_logs", "search.export_logs",
+    "dashboards.save_dashboard", "dashboards.reset_dashboard",
 }
 # Seuls endpoints autorises tant que le mot de passe provisoire n'est pas change
 BEFORE_PASSWORD_CHANGE = {"auth.change_password", "auth.logout"}
