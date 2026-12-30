@@ -11,6 +11,8 @@ from werkzeug.utils import secure_filename
 from pymongo.errors import PyMongoError
 from elasticsearch import Elasticsearch, helpers
 
+from .search import refresh_search_results
+
 bp = Blueprint("upload", __name__)
 
 ALLOWED_EXTENSIONS = {".csv", ".json", ".txt", ".log"}
@@ -172,6 +174,34 @@ def parse_file(extension, content):
 
 @bp.route("/upload", methods=["POST"])
 def upload_file():
+    """
+    Upload and index a log file
+    ---
+    tags:
+      - Files
+    summary: Upload and index a log file
+    consumes:
+      - multipart/form-data
+    parameters:
+      - name: file
+        in: formData
+        type: file
+        required: true
+        description: CSV, JSON, TXT or LOG file, 100 MB maximum
+    responses:
+      201:
+        description: File validated and indexed, with a preview of the first 10 records
+      400:
+        description: Missing, empty or invalid file
+      413:
+        description: File larger than 100 MB
+      415:
+        description: Unsupported format
+      500:
+        description: Indexing failed
+      503:
+        description: MongoDB unavailable
+    """
     if "file" not in request.files:
         return jsonify(error="Missing file field."), 400
 
@@ -272,6 +302,7 @@ def upload_file():
 
         current_app.extensions["mongo_db"]["uploads"].insert_one(metadata)
         metadata_saved = True
+        refresh_search_results()
 
         return jsonify(
             message="File uploaded, validated and indexed successfully.",

@@ -73,6 +73,16 @@ def _timed(fn):
 
 @bp.route("/dashboard/data", methods=["GET"])
 def dashboard_data():
+    """
+    Get live dashboard data
+    ---
+    tags:
+      - Dashboard
+    summary: Get live dashboard data
+    responses:
+      200:
+        description: Today's log count, latest logs and state of the services
+    """
     es = Elasticsearch([current_app.config["ES_URL"]])
     db = current_app.extensions["mongo_db"]
 
@@ -154,6 +164,44 @@ def log_simulator():
 
 @bp.route("/simulator/batch", methods=["POST"])
 def simulator_batch():
+    """
+    Generate simulated logs
+    ---
+    tags:
+      - Simulator
+    summary: Generate simulated logs
+    consumes:
+      - application/json
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            count:
+              type: integer
+              minimum: 1
+              maximum: 500
+              example: 10
+            services:
+              type: array
+              items:
+                type: string
+              example: [order-service, payment-service]
+            levels:
+              type: array
+              items:
+                type: string
+              example: [INFO, WARN, ERROR]
+    responses:
+      200:
+        description: Logs published to Kafka
+      400:
+        description: Invalid count, service or level
+      503:
+        description: Kafka unavailable
+    """
     import random
     from datetime import datetime, timezone
     from flask import request, jsonify, current_app
@@ -280,6 +328,18 @@ def simulator_batch():
 # Retrieve all simulator logs generated today
 @bp.route("/simulator/logs", methods=["GET"])
 def simulator_today_logs():
+    """
+    List today's simulated logs
+    ---
+    tags:
+      - Simulator
+    summary: List today's simulated logs
+    responses:
+      200:
+        description: Simulated logs of the day, 5000 maximum
+      500:
+        description: Elasticsearch unavailable
+    """
     from flask import jsonify, current_app
     from elasticsearch import Elasticsearch
 

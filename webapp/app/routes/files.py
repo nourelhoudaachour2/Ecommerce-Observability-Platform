@@ -28,6 +28,18 @@ def get_upload_path(file_id, extension):
 
 @bp.route("/files", methods=["GET"])
 def list_files():
+    """
+    List uploaded files
+    ---
+    tags:
+      - Files
+    summary: List uploaded files
+    responses:
+      200:
+        description: Uploaded files, most recent first
+      503:
+        description: MongoDB unavailable
+    """
     try:
         db = current_app.extensions["mongo_db"]
 
@@ -48,6 +60,26 @@ def list_files():
 
 @bp.route("/files/<file_id>", methods=["GET"])
 def get_file(file_id):
+    """
+    Get the metadata of a file
+    ---
+    tags:
+      - Files
+    summary: Get the metadata of a file
+    parameters:
+      - name: file_id
+        in: path
+        type: string
+        required: true
+        description: File identifier returned by the upload
+    responses:
+      200:
+        description: File metadata
+      404:
+        description: File not found
+      503:
+        description: MongoDB unavailable
+    """
     try:
         record = current_app.extensions["mongo_db"].uploads.find_one(
             {"file_id": file_id},
@@ -69,6 +101,28 @@ def get_file(file_id):
 
 @bp.route("/files/<file_id>/download", methods=["GET"])
 def download_file(file_id):
+    """
+    Download the original file
+    ---
+    tags:
+      - Files
+    summary: Download the original file
+    produces:
+      - application/octet-stream
+    parameters:
+      - name: file_id
+        in: path
+        type: string
+        required: true
+        description: File identifier returned by the upload
+    responses:
+      200:
+        description: File content
+      404:
+        description: File not found
+      503:
+        description: MongoDB unavailable
+    """
     try:
         db = current_app.extensions["mongo_db"]
         metadata = db.uploads.find_one({"file_id": file_id})
@@ -95,6 +149,28 @@ def download_file(file_id):
 
 @bp.route("/files/<file_id>", methods=["DELETE"])
 def delete_file(file_id):
+    """
+    Delete a file and its metadata
+    ---
+    tags:
+      - Files
+    summary: Delete a file and its metadata
+    parameters:
+      - name: file_id
+        in: path
+        type: string
+        required: true
+        description: File identifier returned by the upload
+    responses:
+      204:
+        description: File deleted. Logs already indexed are kept
+      404:
+        description: File not found
+      500:
+        description: File could not be deleted
+      503:
+        description: MongoDB unavailable
+    """
     try:
         db = current_app.extensions["mongo_db"]
         metadata = db.uploads.find_one({"file_id": file_id})

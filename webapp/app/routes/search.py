@@ -64,6 +64,15 @@ def invalidate_search_cache():
         current_app.logger.warning("Redis cache invalidation failed")
 
 
+def refresh_search_results():
+    """Rend les nouveaux logs visibles, puis oublie les anciens resultats en cache."""
+    try:
+        get_es().indices.refresh(index=INDEX)
+    except ElasticsearchException:
+        current_app.logger.warning("Elasticsearch refresh failed")
+    invalidate_search_cache()
+
+
 def format_logs(hits):
     return [
         {"id": hit["_id"], **hit["_source"]}
@@ -246,7 +255,56 @@ def search_logs():
 
 @bp.route("/logs/search", methods=["POST"])
 def advanced_search_logs():
-    """Advanced log search using JSON filters."""
+    """
+    Search logs with JSON filters
+    ---
+    tags:
+      - Search
+    summary: Search logs with JSON filters
+    consumes:
+      - application/json
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            query:
+              type: string
+              example: payment
+            filters:
+              type: object
+              properties:
+                level:
+                  type: string
+                  example: ERROR
+                service:
+                  type: string
+                  example: payment-service
+                status_code:
+                  type: integer
+                  example: 500
+            pagination:
+              type: object
+              properties:
+                page:
+                  type: integer
+                  example: 1
+                per_page:
+                  type: integer
+                  example: 20
+            sort:
+              type: string
+              enum: [asc, desc]
+    responses:
+      200:
+        description: Matching logs with pagination
+      400:
+        description: Invalid search
+      503:
+        description: Elasticsearch unavailable
+    """
     try:
         data = request.get_json(silent=True)
 
@@ -338,7 +396,46 @@ def advanced_search_logs():
 
 @bp.route("/logs/export", methods=["POST"])
 def export_logs():
-    """Export matching logs as CSV."""
+    """
+    Export matching logs as CSV
+    ---
+    tags:
+      - Search
+    summary: Export matching logs as CSV
+    consumes:
+      - application/json
+    produces:
+      - text/csv
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            query:
+              type: string
+              example: payment
+            filters:
+              type: object
+              properties:
+                level:
+                  type: string
+                  example: ERROR
+                service:
+                  type: string
+                  example: payment-service
+                status_code:
+                  type: integer
+                  example: 500
+    responses:
+      200:
+        description: CSV file, 10000 logs maximum
+      400:
+        description: Invalid filters
+      503:
+        description: Elasticsearch unavailable
+    """
     try:
         data = request.get_json(silent=True)
 
@@ -416,7 +513,26 @@ def export_logs():
 
 @bp.route("/logs/<log_id>", methods=["GET"])
 def get_log(log_id):
-    """Retrieve one log by Elasticsearch ID."""
+    """
+    Get one log
+    ---
+    tags:
+      - Search
+    summary: Get one log
+    parameters:
+      - name: log_id
+        in: path
+        type: string
+        required: true
+        description: Log identifier
+    responses:
+      200:
+        description: Log found
+      404:
+        description: Log not found
+      503:
+        description: Elasticsearch unavailable
+    """
     try:
         response = get_es().get(index=INDEX, id=log_id)
         return jsonify({"id": response["_id"], **response["_source"]}), 200
@@ -488,7 +604,28 @@ def get_search_history():
 
 @bp.route("/search-history/<history_id>", methods=["GET"])
 def get_search_history_by_id(history_id):
-    """Retrieve one search history record."""
+    """
+    Get one search from the history
+    ---
+    tags:
+      - Search History
+    summary: Get one search from the history
+    parameters:
+      - name: history_id
+        in: path
+        type: string
+        required: true
+        description: Search identifier
+    responses:
+      200:
+        description: Search found
+      400:
+        description: Invalid identifier
+      404:
+        description: Search not found
+      503:
+        description: MongoDB unavailable
+    """
     try:
         if not ObjectId.is_valid(history_id):
             return jsonify(error="Invalid history ID"), 400
@@ -518,7 +655,28 @@ def get_search_history_by_id(history_id):
 
 @bp.route("/search-history/<history_id>", methods=["DELETE"])
 def delete_search_history(history_id):
-    """Delete search history by ID."""
+    """
+    Delete one search from the history
+    ---
+    tags:
+      - Search History
+    summary: Delete one search from the history
+    parameters:
+      - name: history_id
+        in: path
+        type: string
+        required: true
+        description: Search identifier
+    responses:
+      204:
+        description: Search deleted
+      400:
+        description: Invalid identifier
+      404:
+        description: Search not found
+      503:
+        description: MongoDB unavailable
+    """
     try:
         if not ObjectId.is_valid(history_id):
             return jsonify(error="Invalid history ID"), 400
