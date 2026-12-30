@@ -123,6 +123,28 @@ def log_explorer():
     return render_template("log_explorer.html")
 
 
+def simulated_details(service, event, endpoint):
+    """Champs metier des logs simules, identiques a ceux de scripts/generate_logs.py."""
+    import random
+    import uuid
+
+    details = {
+        "endpoint": endpoint,
+        "request_id": f"req_{uuid.uuid4().hex[:16]}",
+        "user_id": f"user_{random.randint(0, 299):05d}",
+    }
+    if service in ("catalog-service", "cart-service", "inventory-service"):
+        details["product_id"] = random.randint(1, 500)
+    if service in ("order-service", "payment-service"):
+        details["order_id"] = f"ORD-{random.randint(100000, 999999)}"
+        details["currency"] = "TND"
+    if service == "payment-service":
+        details["payment_method"] = random.choice(
+            ["card", "paypal", "cash_on_delivery", "bank_transfer"]
+        )
+    return details
+
+
 # NEXORA LOG SIMULATOR
 @bp.route("/log-simulator", methods=["GET"])
 def log_simulator():
@@ -226,6 +248,7 @@ def simulator_batch():
             "session_id": "sess_" + str(random.randint(100000, 999999)),
             "amount": round(random.uniform(5, 500), 2)
         }
+        log.update(simulated_details(service, event, endpoint))
         generated_logs.append(log)
         actions.append({"_index": "logs-ecommerce", "_source": log})
 
