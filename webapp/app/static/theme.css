@@ -41,3 +41,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--olive)}
 .k2 .chip,.ukp.b em,.ukc.b em{background:#c9e6f2!important;color:#0f5f83!important}
 .k2{--t:#d3eaf4!important}.k2 .ic,.ukp.b i,.ukc.b i{color:#1d8bb5!important}
 .utt>div{background:linear-gradient(90deg,#5a6a14,#a3b354)!important}
+
+/* Ecran peu haut : le menu se resserre pour que tout reste visible, compte compris */
+@media(min-width:901px){
+  .sidebar{padding-top:min(1.6rem,3.2vh)!important;padding-bottom:min(1.9rem,2vh)!important}
+  .sidebar .logo{margin-bottom:min(2.1rem,3vh)}
+  .sidebar .mt{margin-top:min(1.7rem,2.3vh);margin-bottom:min(.75rem,1vh)}.sidebar .mt.first{margin-top:0}
+  .sidebar .nav{height:min(2.35rem,5vh);margin-bottom:min(.28rem,.4vh)}
+  .sidebar .user{padding-top:min(.75rem,1vh);padding-bottom:min(.75rem,1vh)}
+}

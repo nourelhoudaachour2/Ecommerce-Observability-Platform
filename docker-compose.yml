@@ -62,7 +62,11 @@ services:
       start_period: 60s
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION}
+    # Image officielle avec la police de NEXORA (voir kibana/Dockerfile)
+    build:
+      context: ./kibana
+      args:
+        - ELASTIC_VERSION=${ELASTIC_VERSION}
     container_name: kibana
     restart: unless-stopped
     environment:
@@ -71,14 +75,6 @@ services:
       - SERVER_SECURITYRESPONSEHEADERS_DISABLEEMBEDDING=false
     ports:
       - "${KIBANA_PORT}:5601"
-    # Police Plus Jakarta Sans, la meme que NEXORA, a la place de Inter
-    volumes:
-      - ./kibana/fonts/Light.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Light.woff2:ro
-      - ./kibana/fonts/Regular.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Regular.woff2:ro
-      - ./kibana/fonts/Medium.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Medium.woff2:ro
-      - ./kibana/fonts/SemiBold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-SemiBold.woff2:ro
-      - ./kibana/fonts/Bold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-Bold.woff2:ro
-      - ./kibana/fonts/ExtraBold.woff2:/usr/share/kibana/node_modules/@kbn/core-apps-server-internal/assets/fonts/inter/Inter-ExtraBold.woff2:ro
     networks: [obs-net]
     depends_on:
       elasticsearch:
