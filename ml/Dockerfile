@@ -9,7 +9,7 @@ WORKDIR /ml
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY detector.py evaluation.py worker.py ./
+COPY *.py ./
 
 RUN useradd --create-home mluser
 USER mluser

@@ -1,0 +1,10 @@
+Payment refused for card ending 4417 by the bank gateway
+Invalid credentials for user=sami.benali from 196.203.12.44
+Invalid credentials for user=sami.benali from 196.203.12.44
+Invalid credentials for user=admin from 45.83.64.19
+Parcel delayed by the carrier, shipment 88213
+Stock level too low for product 214
+Order confirmation sent to leila.trabelsi@example.com
+Payment timeout while calling https://pay.example.com/v2/charge
+Item quantity updated in cart
+Product page not found: https://shop.example.com/products/9912

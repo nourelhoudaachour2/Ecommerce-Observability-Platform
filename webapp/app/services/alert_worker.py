@@ -5,6 +5,7 @@ import signal
 
 from app import create_app
 from app.services.alert_engine import evaluate_alerts
+from app.services.alert_notifier import escalate, notify_new_alerts
 
 logging.basicConfig(
     level=logging.INFO,
@@ -16,6 +17,9 @@ logger = logging.getLogger("nexora.alert_worker")
 INTERVAL = max(
     10, int(os.getenv("ALERT_INTERVAL_SECONDS", "60"))
 )
+
+# Apres un premier passage complet, seuls les logs recents sont relus
+RECENT_HOURS = 48
 
 running = True
 
@@ -38,12 +42,12 @@ def main():
 
     try:
         with app.app_context():
+            recent_hours = None
+            db = app.extensions["mongo_db"]
             while running:
                 try:
-                    result = evaluate_alerts(
-                        app.config["ES_URL"],
-                        app.extensions["mongo_db"]
-                    )
+                    result = evaluate_alerts(app.config["ES_URL"], db, recent_hours)
+                    recent_hours = RECENT_HOURS
 
                     logger.info(
                         "Evaluation completed | "
@@ -63,6 +67,15 @@ def main():
 
                 except Exception:
                     logger.exception("Alert evaluation failed")
+
+                # Separe de l'evaluation : les alertes du ml-worker sont aussi envoyees
+                try:
+                    sent = notify_new_alerts(db, app.config)
+                    raised = escalate(db, app.config)
+                    if sent or raised:
+                        logger.info("Notified: %s | Escalated: %s", sent, raised)
+                except Exception:
+                    logger.exception("Alert notification failed")
 
                 deadline = time.monotonic() + INTERVAL
 

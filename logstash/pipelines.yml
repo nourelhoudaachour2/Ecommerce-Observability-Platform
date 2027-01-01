@@ -1,0 +1,10 @@
+# Deux pipelines independantes : une erreur dans l'une n'arrete pas l'autre
+- pipeline.id: csv
+  path.config: "/usr/share/logstash/pipeline/csv.conf"
+  pipeline.workers: 1
+- pipeline.id: json
+  path.config: "/usr/share/logstash/pipeline/json.conf"
+  pipeline.workers: 1
+- pipeline.id: upload
+  path.config: "/usr/share/logstash/pipeline/upload.conf"
+  pipeline.workers: 1

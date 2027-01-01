@@ -96,25 +96,19 @@ def test_advanced_search_invalid_pagination():
     )
 
     assert response.status_code == 400
-@patch("app.routes.search.Elasticsearch")
-def test_export_logs_csv(mock_es):
-    mock_es.return_value.search.return_value = {
-        "hits": {
-            "hits": [
-                {
-                    "_id": "test-1",
-                    "_source": {
-                        "timestamp": "2026-11-27T10:00:00Z",
-                        "level": "ERROR",
-                        "service": "payment-service",
-                        "event": "payment_failed",
-                        "message": "Payment failed",
-                        "status_code": 500
-                    }
-                }
-            ]
+@patch("app.routes.search.helpers.scan")
+def test_export_logs_csv(mock_scan):
+    mock_scan.return_value = iter([{
+        "_id": "test-1",
+        "_source": {
+            "timestamp": "2026-11-27T10:00:00Z",
+            "level": "ERROR",
+            "service": "payment-service",
+            "event": "payment_failed",
+            "message": "Payment failed",
+            "status_code": 500
         }
-    }
+    }])
 
     client = setup_client()
 
@@ -178,3 +172,46 @@ def test_get_log_not_found(mock_es):
 
     assert response.status_code == 404
     assert response.json["error"] == "Log not found"
+
+
+@patch("app.routes.search.get_cached", return_value=None)
+@patch("app.routes.search.Elasticsearch")
+def test_sort_and_exact_total(mock_es, _cache):
+    search = mock_es.return_value.search
+    search.return_value = {"hits": {"total": {"value": 25000}, "hits": []}}
+    response = setup_client().get("/logs?sort_by=level&sort=asc&per_page=50")
+    body = search.call_args.kwargs["body"]
+    assert body["sort"] == [{"level": {"order": "asc"}}, {"timestamp": {"order": "desc"}}]
+    assert body["track_total_hits"] is True
+    assert (response.json["total"], response.json["total_pages"]) == (25000, 200)
+
+
+def test_invalid_sort_field_and_page_too_far():
+    client = setup_client()
+    assert client.get("/logs?sort_by=message").status_code == 400
+    response = client.get("/logs?page=201&per_page=50")
+    assert response.status_code == 400 and "filter" in response.json["error"]
+
+
+@patch("app.routes.search.helpers.scan", return_value=iter([]))
+def test_export_uses_dates_sort_and_the_same_search(mock_scan):
+    response = setup_client().post("/logs/export", json={
+        "query": "paymnt", "sort_by": "service", "sort": "asc",
+        "filters": {"start_date": "2026-12-01", "end_date": "2026-12-31"},
+    })
+    assert response.status_code == 200
+    query = mock_scan.call_args.kwargs["query"]
+    assert query["sort"][0] == {"service": {"order": "asc"}}
+    conditions = query["query"]["bool"]
+    assert conditions["filter"] == [
+        {"range": {"timestamp": {"gte": "2026-12-01", "lte": "2026-12-31"}}}
+    ]
+    from app.routes.search import TEXT_FIELDS
+    from app.services.intelligent_search import fuzzy_text_query
+    assert conditions["must"] == [fuzzy_text_query("paymnt", TEXT_FIELDS)]
+
+
+def test_export_refuses_invalid_dates_and_sort():
+    client = setup_client()
+    for body in ({"filters": {"start_date": 5}}, {"sort_by": "message"}):
+        assert client.post("/logs/export", json=body).status_code == 400

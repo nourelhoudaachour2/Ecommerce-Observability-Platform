@@ -1,0 +1,21 @@
+<footer class="page-footer">
+  <p><b>NEXORA</b> Ecommerce Observability Platform · ELK and NoSQL course project, IT Business School, 2026–2027</p>
+  <p>Created by Nour El Houda Achour · Supervised by M. Mohamed Najeh Issaoui · <a href="/apidocs/">API</a> · <a href="https://github.com/nourelhoudaachour2/Ecommerce-Observability-Platform" rel="noopener" target="_blank">GitHub</a></p>
+</footer>
+
+<button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div class="menu-shade" id="menuShade"></div>
+<script>
+/* Menu sur telephone */
+(() => {
+  const button = document.getElementById('menuButton');
+  const toggle = open => {
+    document.body.classList.toggle('menu-open', open);
+    button.setAttribute('aria-expanded', open);
+    button.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
+  };
+  button.addEventListener('click', () => toggle(!document.body.classList.contains('menu-open')));
+  document.getElementById('menuShade').addEventListener('click', () => toggle(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+})();
+</script>

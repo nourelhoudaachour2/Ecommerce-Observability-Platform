@@ -33,3 +33,8 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     # A mettre a true quand l'application est en HTTPS
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+
+    # Notifications des alertes
+    DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
+    NOTIFY_MIN_SEVERITY = os.getenv("NOTIFY_MIN_SEVERITY", "high").strip().lower()
+    PUBLIC_URL = os.getenv("PUBLIC_URL", "http://localhost:8000").rstrip("/")

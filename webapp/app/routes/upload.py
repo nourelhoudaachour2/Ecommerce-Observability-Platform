@@ -9,15 +9,13 @@ from datetime import datetime, timezone
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.utils import secure_filename
 from pymongo.errors import PyMongoError
-from elasticsearch import Elasticsearch, helpers
 
-from .search import refresh_search_results
+from ..services.ingestion import INDEX, send_to_logstash
 
 bp = Blueprint("upload", __name__)
 
 ALLOWED_EXTENSIONS = {".csv", ".json", ".txt", ".log"}
 MAX_FILE_SIZE = 100 * 1024 * 1024
-INDEX = "logs-ecommerce"
 
 NUMERIC_FIELDS = {
     "status_code", "response_time_ms", "product_id"
@@ -113,6 +111,22 @@ def parse_txt(content):
     return [{"message": line} for line in lines]
 
 
+def normalize_timestamp(value):
+    """Date ISO, ou nombre de secondes ou de millisecondes depuis 1970 -> date ISO en UTC."""
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ValueError("Invalid timestamp.")
+    try:
+        if isinstance(value, str):
+            date = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+        else:
+            date = datetime.fromtimestamp(value / 1000 if value > 1e11 else value, timezone.utc)
+        return date.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError, OSError):
+        raise ValueError(f"Invalid timestamp: {value}") from None
+
+
 def normalize_record(record, filename, file_id):
     result = {}
 
@@ -151,9 +165,7 @@ def normalize_record(record, filename, file_id):
     result.setdefault("event", "file_import")
     result.setdefault("message", filename)
 
-    if not isinstance(result["timestamp"], (str, int, float)):
-        raise ValueError("Invalid timestamp.")
-
+    result["timestamp"] = normalize_timestamp(result["timestamp"])
     result["level"] = str(result["level"]).upper()
 
     result["upload_file_id"] = file_id
@@ -172,14 +184,92 @@ def parse_file(extension, content):
     raise ValueError("Unsupported format.")
 
 
-@bp.route("/upload", methods=["POST"])
-def upload_file():
+class RefusedFile(Exception):
+    """Fichier refuse, avec le code HTTP a renvoyer."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+def read_upload(file_id):
+    """Verifie le fichier recu ; renvoie son nom, son extension, son contenu et ses logs."""
+    file = request.files.get("file")
+    if file is None:
+        raise RefusedFile("Missing file field.")
+    if not file.filename:
+        raise RefusedFile("No file selected.")
+
+    filename = secure_filename(file.filename)
+    extension = Path(filename).suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS:
+        raise RefusedFile("Only CSV, JSON, TXT and LOG are allowed.", 415)
+
+    content = file.stream.read(MAX_FILE_SIZE + 1)
+    if not content:
+        raise RefusedFile("Empty file.")
+    if len(content) > MAX_FILE_SIZE:
+        raise RefusedFile("Maximum file size is 100 MB.", 413)
+
+    try:
+        documents = [
+            normalize_record(record, filename, file_id)
+            for record in parse_file(extension, content)
+        ]
+    except (ValueError, csv.Error) as error:
+        raise RefusedFile(str(error)) from error
+    if not documents:
+        raise RefusedFile("No records found.")
+    return filename, extension, content, documents
+
+
+@bp.route("/upload/preview", methods=["POST"])
+def preview_file():
     """
-    Upload and index a log file
+    Check a file and preview its first logs
     ---
     tags:
       - Files
-    summary: Upload and index a log file
+    summary: Check a file and preview its first 10 logs. Nothing is saved
+    consumes:
+      - multipart/form-data
+    parameters:
+      - name: file
+        in: formData
+        type: file
+        required: true
+        description: CSV, JSON, TXT or LOG file, 100 MB maximum
+    responses:
+      200:
+        description: Valid file, with its first 10 records
+      400:
+        description: Missing, empty or invalid file
+      413:
+        description: File larger than 100 MB
+      415:
+        description: Unsupported format
+    """
+    try:
+        filename, extension, content, documents = read_upload("preview")
+    except RefusedFile as error:
+        return jsonify(error=str(error)), error.status
+    hidden = ("upload_file_id", "source_filename")
+    preview = [{k: v for k, v in d.items() if k not in hidden} for d in documents[:10]]
+    return jsonify(
+        filename=filename, format=extension[1:], size_bytes=len(content),
+        records_count=len(documents), preview=preview,
+        columns=[c for c in dict.fromkeys(k for d in preview for k in d)],
+    ), 200
+
+
+@bp.route("/upload", methods=["POST"])
+def upload_file():
+    """
+    Upload a log file
+    ---
+    tags:
+      - Files
+    summary: Check a log file and hand it to Logstash for indexing
     consumes:
       - multipart/form-data
     parameters:
@@ -190,7 +280,7 @@ def upload_file():
         description: CSV, JSON, TXT or LOG file, 100 MB maximum
     responses:
       201:
-        description: File validated and indexed, with a preview of the first 10 records
+        description: File accepted. Follow its indexing with /files/{file_id}/status
       400:
         description: Missing, empty or invalid file
       413:
@@ -198,162 +288,56 @@ def upload_file():
       415:
         description: Unsupported format
       500:
-        description: Indexing failed
+        description: File could not be stored
       503:
         description: MongoDB unavailable
     """
-    if "file" not in request.files:
-        return jsonify(error="Missing file field."), 400
-
-    file = request.files["file"]
-
-    if not file.filename:
-        return jsonify(error="No file selected."), 400
-
-    filename = secure_filename(file.filename)
-    extension = Path(filename).suffix.lower()
-
-    if extension not in ALLOWED_EXTENSIONS:
-        return jsonify(error="Only CSV, JSON, TXT and LOG are allowed."), 415
-
-    content = file.stream.read(MAX_FILE_SIZE + 1)
-
-    if not content:
-        return jsonify(error="Empty file."), 400
-
-    if len(content) > MAX_FILE_SIZE:
-        return jsonify(error="Maximum file size is 100 MB."), 413
-
     upload_id = str(uuid.uuid4())
-
-    upload_dir = Path(
-        current_app.config.get("UPLOAD_FOLDER", "/app/uploads")
-    )
-    upload_dir.mkdir(parents=True, exist_ok=True)
-
-    stored_path = upload_dir / f"{upload_id}{extension}"
-
-    inserted_ids = []
-    indexed_count = 0
-    metadata_saved = False
-
     try:
+        filename, extension, content, documents = read_upload(upload_id)
+    except RefusedFile as error:
+        return jsonify(error=str(error)), error.status
+
+    folder = Path(current_app.config.get("UPLOAD_FOLDER", "/app/uploads"))
+    stored_path = folder / f"{upload_id}{extension}"
+    uploads = current_app.extensions["mongo_db"]["uploads"]
+    now = datetime.now(timezone.utc)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
         stored_path.write_bytes(content)
-
-        records = parse_file(extension, content)
-
-        if not records:
-            raise ValueError("No records found.")
-
-        documents = [
-            normalize_record(record, filename, upload_id)
-            for record in records
-        ]
-
-        # Validate timestamps before sending to Elasticsearch
-        for doc in documents:
-            value = doc["timestamp"]
-            if isinstance(value, str):
-                datetime.fromisoformat(value.replace("Z", "+00:00"))
-
-        es = Elasticsearch([current_app.config["ES_URL"]])
-        es.info()
-
-        actions = []
-        for position, document in enumerate(documents):
-            document_id = f"{upload_id}-{position}"
-            inserted_ids.append(document_id)
-
-            actions.append({
-                "_index": INDEX,
-                "_id": document_id,
-                "_source": document
-            })
-
-        success, errors = helpers.bulk(
-            es,
-            actions,
-            raise_on_error=False,
-            raise_on_exception=False
-        )
-
-        indexed_count = success
-
-        if errors:
-            raise RuntimeError(
-                f"Elasticsearch indexing failed for {len(errors)} records."
-            )
-
-        if indexed_count != len(documents):
-            raise RuntimeError("Not all records were indexed.")
-
-        metadata = {
+        uploads.insert_one({
             "file_id": upload_id,
             "filename": filename,
             "format": extension[1:],
             "size_bytes": len(content),
             "records_count": len(documents),
-            "indexed_count": indexed_count,
+            "indexed_count": 0,
             "columns": list(documents[0].keys()),
-            "uploaded_at": datetime.now(timezone.utc),
-            "status": "success",
-            "index": INDEX
-        }
-
-        current_app.extensions["mongo_db"]["uploads"].insert_one(metadata)
-        metadata_saved = True
-        refresh_search_results()
-
-        return jsonify(
-            message="File uploaded, validated and indexed successfully.",
-            file_id=upload_id,
-            filename=filename,
-            format=extension[1:],
-            records_count=len(documents),
-            indexed_count=indexed_count,
-            index=INDEX,
-            preview=documents[:10],
-            preview_count=min(10, len(documents))
-        ), 201
-
-    except (ValueError, UnicodeDecodeError, csv.Error, json.JSONDecodeError) as exc:
-        stored_path.unlink(missing_ok=True)
-        return jsonify(error=str(exc)), 400
-
+            "uploaded_at": now,
+            "progress_at": now,
+            "status": "processing",
+            "index": INDEX,
+        })
+        send_to_logstash(folder, upload_id, documents, extension[1:])
     except PyMongoError:
         current_app.logger.exception("MongoDB insertion failed")
-
-        if inserted_ids:
-            try:
-                helpers.bulk(
-                    Elasticsearch([current_app.config["ES_URL"]]),
-                    [
-                        {"_op_type": "delete", "_index": INDEX, "_id": doc_id}
-                        for doc_id in inserted_ids
-                    ],
-                    raise_on_error=False
-                )
-            except Exception:
-                current_app.logger.exception("Elasticsearch rollback failed")
-
         stored_path.unlink(missing_ok=True)
         return jsonify(error="Unable to save metadata in MongoDB."), 503
-
-    except Exception:
-        current_app.logger.exception("Upload and indexing failed")
-
-        if inserted_ids and not metadata_saved:
-            try:
-                helpers.bulk(
-                    Elasticsearch([current_app.config["ES_URL"]]),
-                    [
-                        {"_op_type": "delete", "_index": INDEX, "_id": doc_id}
-                        for doc_id in inserted_ids
-                    ],
-                    raise_on_error=False
-                )
-            except Exception:
-                current_app.logger.exception("Elasticsearch rollback failed")
-
+    except OSError:
+        current_app.logger.exception("Upload storage failed")
         stored_path.unlink(missing_ok=True)
-        return jsonify(error="Upload or Elasticsearch indexing failed. Check application logs."), 500
+        uploads.delete_one({"file_id": upload_id})
+        return jsonify(error="The file could not be stored. Check application logs."), 500
+
+    return jsonify(
+        message="File accepted. Logstash is indexing it.",
+        file_id=upload_id,
+        filename=filename,
+        format=extension[1:],
+        status="processing",
+        records_count=len(documents),
+        indexed_count=0,
+        index=INDEX,
+        preview=documents[:10],
+        preview_count=min(10, len(documents)),
+    ), 201

@@ -4,7 +4,7 @@ from app import create_app
 PAGES = {
     "/login", "/logout", "/change-password", "/users", "/dashboard", "/log-explorer",
     "/log-simulator", "/upload-files", "/search-history-page", "/alerts-page",
-    "/analytics", "/metadata-explorer",
+    "/analytics", "/metadata-explorer", "/machine-learning",
 }
 
 

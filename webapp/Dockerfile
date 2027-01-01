@@ -11,7 +11,7 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-RUN useradd --create-home appuser && chown -R appuser:appuser /app
+RUN mkdir -p uploads/incoming && useradd --create-home appuser && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 5000

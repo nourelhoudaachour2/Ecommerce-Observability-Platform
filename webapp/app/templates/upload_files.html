@@ -205,6 +205,24 @@ dialog pre{background:#fbfaf5;padding:.9rem;border-radius:.6rem;max-height:60vh;
 .sidebar .user b,.sidebar .user small{white-space:nowrap}
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+/* Apercu et progression */
+.uprog{display:none;width:min(30rem,100%);margin-top:.5rem;text-align:left;font-size:.8rem;font-weight:700}.uprog.on{display:block}
+.uprog div{display:flex;justify-content:space-between;margin-bottom:.3rem}
+.uprog progress{display:block;width:100%;height:.6rem;border:0;border-radius:1rem;overflow:hidden;appearance:none;background:#eceadf}
+.uprog progress::-webkit-progress-bar{background:#eceadf}.uprog progress::-webkit-progress-value{background:var(--olive);transition:width .3s}.uprog progress::-moz-progress-bar{background:var(--olive)}
+#preview{border:0;border-radius:1rem;padding:0;width:min(72rem,94vw);max-height:88vh;color:var(--ink);box-shadow:0 1.5rem 4rem rgba(26,30,9,.35)}
+#preview[open]{display:flex;flex-direction:column}#preview::backdrop{background:rgba(25,29,8,.5)}
+#preview header{padding:1.3rem 1.5rem .8rem}#preview h2{margin:0;font-size:1.3rem;font-weight:800}#preview p{margin:.25rem 0 0;color:var(--muted);font-size:.88rem;font-weight:600}
+#preview .ptw{overflow:auto;margin:0 1.5rem;border:1px solid var(--line);border-radius:.7rem;flex:1;min-height:0}
+#preview table{border-collapse:collapse;min-width:100%;font-size:.8rem}#preview th{position:sticky;top:0;background:var(--beige);text-align:left;padding:.55rem .8rem;white-space:nowrap}
+#preview td{padding:.5rem .8rem;border-top:1px solid #efede3;white-space:nowrap;max-width:22rem;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+#preview footer{display:flex;justify-content:flex-end;gap:.7rem;padding:1rem 1.5rem 1.3rem}#preview footer .ubtn{width:auto;padding:0 1.3rem}
+#preview .ulight{background:#fff!important;color:var(--olive-dark)!important;border:1px solid #cfd6b0;box-shadow:none!important}
+.uh{flex-wrap:wrap}.uh input[type=date]{height:2.1rem;padding:0 .6rem;border:1px solid #d5d2c2;border-radius:.5rem;background:#fff;color:var(--ink);font:600 .8rem 'Plus Jakarta Sans',Arial,sans-serif}
+.ut2 th button{all:unset;cursor:pointer}.ut2 th button:focus-visible{outline:2px solid var(--olive);outline-offset:3px;border-radius:.2rem}.ut2 th button::after{content:" ↕";color:#a9a78f}.ut2 th[aria-sort=ascending] button::after{content:" ↑";color:inherit}.ut2 th[aria-sort=descending] button::after{content:" ↓";color:inherit}
+.ustate.processing{color:#8a5a00;background:#fdeed6}.ustate.failed{color:#a12a18;background:#fce0db}.ustate.partial{color:#8a5a00;background:#fdebcd}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -258,7 +276,7 @@ dialog pre{background:#fbfaf5;padding:.9rem;border-radius:.6rem;max-height:60vh;
   <a class="nav" href="/alerts-page"><svg class="ic"><use href="#i-diamond"/></svg>Alerts</a>
   <div class="mt">OBSERVABILITY</div>
   <a class="nav" href="/analytics"><svg class="ic"><use href="#i-list"/></svg>Analytics</a>
-  <a class="nav" href="/health"><svg class="ic"><use href="#i-target"/></svg>Services Health</a>
+  <a class="nav" href="/machine-learning"><svg class="ic" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.500 6h7M7.200 8.200l3.600 7.600M16.800 8.200l-3.600 7.600"/></svg>Machine Learning</a>
   <a class="nav" href="/metadata-explorer"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Metadata Explorer</a>
   <div class="mt">SYSTEM</div>
   <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-api"/></svg>API Documentation</a>
@@ -284,8 +302,9 @@ dialog pre{background:#fbfaf5;padding:.9rem;border-radius:.6rem;max-height:60vh;
    <div class="uchips"><span class="uchip csv">CSV</span><span class="uchip json">JSON</span><span class="uchip txt">TXT</span><span class="uchip log">LOG</span></div>
    <div class="umax">Max file size: 100 MB per file</div>
    <div id="fileinfo"><b id="filename"></b><span id="filesize"></span></div>
-   <button class="ubtn" id="upload" disabled><svg class="ui"><use href="#u-up"/></svg><span id="uploadText">Upload</span></button>
-   <div class="umsg" id="message"></div>
+   <button class="ubtn" id="upload" disabled><svg class="ui"><use href="#u-up"/></svg><span id="uploadText">Preview and upload</span></button>
+   <div class="uprog" id="progress"><div><span id="progressText"></span><span id="progressValue"></span></div><progress id="progressBar" max="100" value="0" aria-labelledby="progressText"></progress></div>
+   <div class="umsg" id="message" role="status"></div>
   </div>
 
   <div class="uc qs">
@@ -316,10 +335,12 @@ dialog pre{background:#fbfaf5;padding:.9rem;border-radius:.6rem;max-height:60vh;
    <h3><svg class="ui"><use href="#u-doc"/></svg>Uploaded Files History</h3>
    <div class="usearch"><svg class="ui"><use href="#u-search"/></svg><input id="find" placeholder="Search files..."></div>
    <select id="format"><option value="">All Formats</option><option value="csv">CSV</option><option value="json">JSON</option><option value="txt">TXT</option><option value="log">LOG</option></select>
+   <select id="status" aria-label="Status"><option value="">All Statuses</option><option value="success">Success</option><option value="processing">Processing</option><option value="partial">Partial</option><option value="failed">Failed</option></select>
+   <input type="date" id="from" aria-label="Uploaded from" title="Uploaded from"><input type="date" id="to" aria-label="Uploaded until" title="Uploaded until">
    <div class="ucount" id="count"></div>
   </div>
   <table class="ut2">
-   <thead><tr><th>Filename</th><th>Format</th><th>Size</th><th>Records</th><th>Uploaded At</th><th>Status</th><th>Actions</th></tr></thead>
+   <thead><tr><th data-key="filename"><button type="button">Filename</button></th><th data-key="format"><button type="button">Format</button></th><th data-key="size_bytes"><button type="button">Size</button></th><th data-key="records_count"><button type="button">Records</button></th><th data-key="uploaded_at"><button type="button">Uploaded At</button></th><th data-key="status"><button type="button">Status</button></th><th>Actions</th></tr></thead>
    <tbody id="rows"></tbody>
   </table>
   <div class="upg"><span id="range"></span>
@@ -327,14 +348,17 @@ dialog pre{background:#fbfaf5;padding:.9rem;border-radius:.6rem;max-height:60vh;
   </div>
  </div>
 </main>
+{% include "page-footer.html" %}
 
+<dialog id="preview" aria-labelledby="pTitle"><header><h2 id="pTitle"></h2><p id="pInfo"></p></header><div class="ptw"><table><thead id="pHead"></thead><tbody id="pRows"></tbody></table></div>
+<footer><button class="ubtn ulight" type="button" id="pCancel">Cancel</button><button class="ubtn" type="button" id="pSend">Send to Logstash</button></footer></dialog>
 <dialog id="detail"><b>File details</b><pre id="json"></pre><button class="ubtn" onclick="document.getElementById('detail').close()">Close</button></dialog>
 
 <script>
 const $=id=>document.getElementById(id);
 const EXTS=['csv','json','txt','log'],PER=10;
 const COLORS={json:'#6b7d1f',csv:'#14b8a6',txt:'#f59e0b',log:'#e11d48'};
-let selectedFile=null,files=[],shown=[],page=1;
+let selectedFile=null,files=[],shown=[],page=1,order={key:'uploaded_at',way:-1};
 
 function showMessage(t,type){$('message').textContent=t;$('message').className='umsg '+type}
 function sizeText(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
@@ -365,21 +389,63 @@ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');chooseFile(e.dataTransfer.files[0])});
 
+// Envoi avec suivi : fetch ne donne pas la progression d'un envoi
+function send(url,file,onProgress){
+ return new Promise((resolve,reject)=>{
+  const x=new XMLHttpRequest(),data=new FormData();data.append('file',file);
+  x.open('POST',url);
+  x.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100))};
+  x.onerror=()=>reject(new Error('The server cannot be reached. Try again.'));
+  x.onload=()=>{
+   if(x.status===401){location.href='/login?next=/upload-files';return}
+   let d={};try{d=JSON.parse(x.responseText)}catch(e){}
+   x.status<300?resolve(d):reject(new Error(d.error||'Upload failed'));
+  };
+  x.send(data);
+ });
+}
+function progress(text,value){$('progress').classList.toggle('on',text!==null);if(text===null)return;$('progressText').textContent=text;$('progressValue').textContent=value+' %';$('progressBar').value=value}
+function busy(on){$('upload').disabled=on||!selectedFile;$('file').disabled=on}
+
 $('upload').addEventListener('click',async()=>{
  if(!selectedFile)return;
- const data=new FormData();data.append('file',selectedFile);
- $('upload').disabled=true;$('uploadText').textContent='Uploading...';
+ busy(true);$('message').className='umsg';
  try{
-  const r=await fetch('/upload',{method:'POST',body:data});
-  const res=await r.json();
-  if(!r.ok)throw new Error(res.error||'Upload failed');
-  showMessage('Success! '+res.indexed_count+' / '+res.records_count+' records indexed in '+res.index+'.','ok');
+  const d=await send('/upload/preview',selectedFile,v=>progress('Checking the file',v));
+  const n=d.preview.length;
+  $('pTitle').textContent=d.filename;
+  $('pInfo').textContent=`First ${n} of ${d.records_count.toLocaleString('en-US')} logs. Nothing is saved until you send the file.`;
+  $('pHead').innerHTML='<tr>'+d.columns.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
+  $('pRows').innerHTML=d.preview.map(x=>'<tr>'+d.columns.map(c=>`<td title="${esc(x[c])}">${esc(x[c]??'—')}</td>`).join('')+'</tr>').join('');
+  $('preview').showModal();
+ }catch(e){showMessage(e.message,'err')}
+ finally{progress(null);busy(false)}
+});
+$('pCancel').onclick=()=>$('preview').close();
+$('pSend').onclick=async()=>{
+ $('preview').close();busy(true);
+ const file=selectedFile;
+ try{
+  const d=await send('/upload',file,v=>progress('Uploading '+file.name,v));
   selectedFile=null;$('file').value='';$('fileinfo').style.display='none';
   $('type').innerHTML='<option>Auto-detect</option>';
-  page=1;await loadFiles();
+  page=1;loadFiles();
+  await followFile(d.file_id,d.records_count);
  }catch(e){showMessage(e.message,'err')}
- finally{$('upload').disabled=!selectedFile;$('uploadText').textContent='Upload'}
-});
+ finally{progress(null);busy(false);loadFiles()}
+};
+async function followFile(id,total){
+ progress('Logstash is indexing',0);
+ for(;;){
+  await new Promise(r=>setTimeout(r,1500));
+  const r=await fetch('/files/'+encodeURIComponent(id)+'/status'),d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Status unavailable');
+  progress(`Logstash is indexing: ${d.indexed_count.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} logs`,d.progress);
+  if(d.status==='success')return showMessage(`${total.toLocaleString('en-US')} logs indexed.`,'ok');
+  if(d.status==='partial')return showMessage(`${d.indexed_count} of ${total} logs indexed. The others were refused by Logstash.`,'err');
+  if(d.status==='failed')throw new Error('Logstash did not read the file. Check that the logstash container is running.');
+ }
+}
 
 function renderStats(){
  const today=new Date().toDateString();
@@ -418,7 +484,13 @@ function renderStats(){
 
 function render(){
  const q=$('find').value.toLowerCase(),fm=$('format').value;
- shown=files.filter(f=>String(f.filename||'').toLowerCase().includes(q)&&(!fm||String(f.format||'').toLowerCase()===fm));
+ const st=$('status').value,from=$('from').value,to=$('to').value;
+ const localDay=f=>{const d=parseDate(f.uploaded_at);return d?new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10):''};
+ shown=files.filter(f=>String(f.filename||'').toLowerCase().includes(q)&&(!fm||String(f.format||'').toLowerCase()===fm)
+  &&(!st||(st==='success'?isOk(f):f.status===st))&&(!from||localDay(f)>=from)&&(!to||(localDay(f)&&localDay(f)<=to)));
+ const val=f=>order.key==='uploaded_at'?+(parseDate(f.uploaded_at)||0):order.key==='records_count'?Number(f.records_count??f.record_count??f.rows_count??-1):typeof f[order.key]==='number'?f[order.key]:String(f[order.key]??'').toLowerCase();
+ shown.sort((a,b)=>{const x=val(a),y=val(b);return (x<y?-1:x>y?1:0)*order.way});
+ document.querySelectorAll('.ut2 th[data-key]').forEach(h=>h.setAttribute('aria-sort',h.dataset.key!==order.key?'none':order.way>0?'ascending':'descending'));
  const pages=Math.max(1,Math.ceil(shown.length/PER));
  if(page>pages)page=pages;
  const start=(page-1)*PER,slice=shown.slice(start,start+PER);
@@ -432,7 +504,7 @@ function render(){
    <td>${sizeText(f.size_bytes||0)}</td>
    <td>${records==='—'?'—':Number(records).toLocaleString('en-US')}</td>
    <td>${esc(dateText(f.uploaded_at))}</td>
-   <td><span class="ustate ${ok?'':'other'}">${icon('tick')}${ok?'Success':esc(f.status)}</span></td>
+   <td><span class="ustate ${ok?'':'other '+esc(f.status)}">${ok?icon('tick'):''}${ok?'Success':esc(String(f.status).charAt(0).toUpperCase()+String(f.status).slice(1))}</span></td>
    <td><div class="uacts">
     <button title="View details" onclick="view(${idx})">${icon('eye')}</button>
     <button title="Download" onclick="downloadFile('${esc(f.file_id)}')">${icon('down')}</button>
@@ -451,7 +523,8 @@ $('bPrev').onclick=()=>{page--;render()};
 $('bNext').onclick=()=>{page++;render()};
 $('bLast').onclick=()=>{page=Number($('bLast').dataset.p);render()};
 $('find').addEventListener('input',()=>{page=1;render()});
-$('format').addEventListener('change',()=>{page=1;render()});
+['format','status','from','to'].forEach(id=>$(id).addEventListener('change',()=>{page=1;render()}));
+document.querySelectorAll('.ut2 th[data-key] button').forEach(b=>b.onclick=()=>{const key=b.parentNode.dataset.key;order={key,way:order.key===key?-order.way:(key==='filename'||key==='format'||key==='status'?1:-1)};page=1;render()});
 
 async function loadFiles(){
  try{

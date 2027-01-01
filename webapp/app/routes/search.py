@@ -4,8 +4,9 @@ import redis
 import hashlib
 import csv
 import io
+import itertools
 
-from elasticsearch import Elasticsearch
+from elasticsearch import Elasticsearch, helpers
 from elasticsearch import NotFoundError
 from app.es_errors import ElasticsearchException
 from pymongo.errors import PyMongoError
@@ -18,6 +19,9 @@ bp = Blueprint("search", __name__)
 
 CACHE_TTL = 300
 INDEX = "logs-ecommerce"
+SORT_FIELDS = ("timestamp", "level", "service", "status_code")
+MAX_WINDOW = 10000  # Elasticsearch ne pagine pas au-dela
+MAX_EXPORT = 100000
 TEXT_FIELDS = ["message", "event.text", "service.text", "endpoint.text"]
 
 
@@ -71,6 +75,18 @@ def refresh_search_results():
     except ElasticsearchException:
         current_app.logger.warning("Elasticsearch refresh failed")
     invalidate_search_cache()
+
+
+def sort_order(sort_by, sort):
+    """Tri demande, puis les plus recents d'abord pour departager."""
+    order = [{sort_by: {"order": sort}}]
+    if sort_by != "timestamp":
+        order.append({"timestamp": {"order": "desc"}})
+    return order
+
+
+def page_count(total, per_page):
+    return min((total + per_page - 1) // per_page, MAX_WINDOW // per_page)
 
 
 def format_logs(hits):
@@ -132,6 +148,11 @@ def search_logs():
         type: string
         enum: [asc, desc]
         default: desc
+      - name: sort_by
+        in: query
+        type: string
+        enum: [timestamp, level, service, status_code]
+        default: timestamp
     responses:
       200:
         description: Search results retrieved
@@ -148,8 +169,15 @@ def search_logs():
         if page < 1 or not 1 <= per_page <= 100:
             return jsonify(error="Invalid pagination parameters"), 400
 
-        if sort not in ("asc", "desc"):
+        sort_by = request.args.get("sort_by", "timestamp")
+
+        if sort not in ("asc", "desc") or sort_by not in SORT_FIELDS:
             return jsonify(error="Invalid sort parameter"), 400
+
+        if page * per_page > MAX_WINDOW:
+            return jsonify(
+                error=f"Only the first {MAX_WINDOW} logs can be browsed. Add a filter."
+            ), 400
 
         filters = []
 
@@ -193,7 +221,7 @@ def search_logs():
             "query": query,
             "page": page,
             "per_page": per_page,
-            "sort": sort
+            "sort": [sort_by, sort]
         })
 
         cached = get_cached(cache_key)
@@ -210,7 +238,8 @@ def search_logs():
                     "query": query,
                     "from": (page - 1) * per_page,
                     "size": per_page,
-                    "sort": [{"timestamp": {"order": sort}}]
+                    "sort": sort_order(sort_by, sort),
+                    "track_total_hits": True
                 }
             )
 
@@ -237,7 +266,7 @@ def search_logs():
             total=total,
             page=page,
             per_page=per_page,
-            total_pages=(total + per_page - 1) // per_page,
+            total_pages=page_count(total, per_page),
             logs=logs
         )
         result.headers["X-Cache"] = cache_status
@@ -365,7 +394,8 @@ def advanced_search_logs():
                 "query": query,
                 "from": (page - 1) * per_page,
                 "size": per_page,
-                "sort": [{"timestamp": {"order": sort}}]
+                "sort": sort_order("timestamp", sort),
+                "track_total_hits": True
             }
         )
 
@@ -428,9 +458,15 @@ def export_logs():
                 status_code:
                   type: integer
                   example: 500
+                start_date:
+                  type: string
+                  example: "2026-12-01"
+                end_date:
+                  type: string
+                  example: "2026-12-31"
     responses:
       200:
-        description: CSV file, 10000 logs maximum
+        description: CSV file, 100000 logs maximum
       400:
         description: Invalid filters
       503:
@@ -465,22 +501,30 @@ def export_logs():
                 return jsonify(error="status_code must be an integer"), 400
             filters.append({"term": {"status_code": status_code}})
 
+        dates = {
+            bound: filters_data[name]
+            for bound, name in (("gte", "start_date"), ("lte", "end_date"))
+            if filters_data.get(name)
+        }
+        if not all(isinstance(value, str) for value in dates.values()):
+            return jsonify(error="Dates must be strings"), 400
+        if dates:
+            filters.append({"range": {"timestamp": dates}})
+
+        sort, sort_by = data.get("sort", "desc"), data.get("sort_by", "timestamp")
+        if sort not in ("asc", "desc") or sort_by not in SORT_FIELDS:
+            return jsonify(error="Invalid sort parameter"), 400
+
         must = []
         if query_text.strip():
-            must.append({
-                "multi_match": {
-                    "query": query_text.strip(),
-                    "fields": TEXT_FIELDS
-                }
-            })
+            must.append(fuzzy_text_query(query_text.strip(), TEXT_FIELDS))
 
-        response = get_es().search(
-            index=INDEX,
-            body={
+        hits = helpers.scan(
+            get_es(), index=INDEX, size=2000, preserve_order=True,
+            query={
                 "query": {"bool": {"filter": filters, "must": must}},
-                "size": 10000,
-                "sort": [{"timestamp": {"order": "desc"}}]
-            }
+                "sort": sort_order(sort_by, sort),
+            },
         )
 
         output = io.StringIO()
@@ -495,7 +539,7 @@ def export_logs():
         )
         writer.writeheader()
 
-        for hit in response["hits"]["hits"]:
+        for hit in itertools.islice(hits, MAX_EXPORT):
             writer.writerow(hit["_source"])
 
         return Response(
@@ -506,7 +550,7 @@ def export_logs():
             }
         ), 200
 
-    except ElasticsearchException:
+    except (ElasticsearchException, helpers.ScanError):
         current_app.logger.exception("Log export failed")
         return jsonify(error="Elasticsearch unavailable"), 503
 

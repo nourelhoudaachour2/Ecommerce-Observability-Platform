@@ -1,11 +1,31 @@
 from flask import Blueprint, current_app, jsonify, request
 from pymongo.errors import PyMongoError
 from bson import ObjectId
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from flask_login import current_user
+
+from ..es_errors import ElasticsearchException
+from ..services.alert_engine import preview_rule, validate_condition
+from ..services.alert_notifier import NotificationError, discord_ready, send_test
 
 bp = Blueprint("alerts", __name__)
 
 ALLOWED_FIELDS = {"name", "description", "condition", "enabled"}
+SNOOZE_MINUTES = (0, 60, 240, 1440)  # 0 : reveiller l'alerte
+
+
+def condition_error(condition):
+    """Message si la condition est refusee par le moteur d'alertes, sinon None."""
+    try:
+        validate_condition(condition)
+    except ValueError as error:
+        return str(error)
+    return None
+
+
+def author():
+    return getattr(current_user, "name", None) or "Unknown"
 
 
 @bp.route("/alerts", methods=["POST"])
@@ -58,8 +78,9 @@ def create_alert():
     if not isinstance(data.get("name"), str) or not data["name"].strip():
         return jsonify(error="Alert name is required"), 400
 
-    if not isinstance(data.get("condition"), dict):
-        return jsonify(error="Condition must be an object"), 400
+    error = condition_error(data.get("condition"))
+    if error:
+        return jsonify(error=error), 400
 
     if "description" in data and not isinstance(data["description"], str):
         return jsonify(error="description must be a string"), 400
@@ -190,8 +211,9 @@ def update_alert(alert_id):
     if "description" in data and not isinstance(data["description"], str):
         return jsonify(error="description must be a string"), 400
 
-    if "condition" in data and not isinstance(data["condition"], dict):
-        return jsonify(error="Condition must be an object"), 400
+    error = condition_error(data["condition"]) if "condition" in data else None
+    if error:
+        return jsonify(error=error), 400
 
     if "enabled" in data and type(data["enabled"]) is not bool:
         return jsonify(error="enabled must be a boolean"), 400
@@ -617,12 +639,14 @@ def update_alert_event_status(event_id):
             {
                 "$set": {
                     "status": status,
-                    "status_updated_at": now
+                    "status_updated_at": now,
+                    "snoozed_until": None
                 },
                 "$push": {
                     "status_history": {
                         "status": status,
-                        "timestamp": now.isoformat()
+                        "timestamp": now.isoformat(),
+                        "by": author()
                     }
                 }
             },
@@ -716,6 +740,20 @@ def alert_event_statistics():
                         },
                         {"$sort": {"_id.date": 1}}
                     ],
+                    "resolution": [
+                        {"$match": {
+                            "status": "resolved",
+                            "status_updated_at": {"$type": "date"}
+                        }},
+                        {
+                            "$group": {
+                                "_id": None,
+                                "milliseconds": {"$avg": {"$subtract": [
+                                    "$status_updated_at", "$created_at"
+                                ]}}
+                            }
+                        }
+                    ],
                     "occurrences": [
                         {
                             "$group": {
@@ -729,6 +767,9 @@ def alert_event_statistics():
                 }
             }
         ]))[0]
+
+        # Sans alerte resolue, il n'y a pas de duree moyenne
+        resolution = (result.get("resolution") or [{}])[0].get("milliseconds")
 
         statuses = {
             item["_id"]: item["count"]
@@ -755,6 +796,9 @@ def alert_event_statistics():
             by_service=result["by_service"],
             by_rule=result["by_rule"],
             timeline=result["timeline"],
+            mean_resolution_minutes=(
+                round(resolution / 60000) if resolution is not None else None
+            ),
             total_occurrences=(
                 result["occurrences"][0]["count"]
                 if result["occurrences"] else 0
@@ -766,3 +810,206 @@ def alert_event_statistics():
             "Alert statistics failed"
         )
         return jsonify(error="Database unavailable"), 503
+
+
+@bp.route("/alerts/test", methods=["POST"])
+def test_alert_rule():
+    """
+    Try a rule
+    ---
+    tags:
+      - Alerts
+    summary: Alerts that a rule would have created over the last 7 days. Nothing is saved
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required: [condition]
+          properties:
+            condition:
+              type: object
+              example:
+                type: pattern
+                pattern: timeout
+                threshold: 3
+                window_minutes: 60
+                severity: high
+    responses:
+      200:
+        description: Number of alerts and the 5 most recent ones
+      400:
+        description: Invalid condition
+      503:
+        description: Elasticsearch unavailable
+    """
+    data = request.get_json(silent=True)
+    condition = data.get("condition") if isinstance(data, dict) else None
+    error = condition_error(condition)
+    if error:
+        return jsonify(error=error), 400
+    try:
+        alerts, logs = preview_rule(current_app.config["ES_URL"], condition)
+    except ElasticsearchException:
+        current_app.logger.exception("Rule test failed")
+        return jsonify(error="Elasticsearch unavailable"), 503
+    return jsonify(
+        alerts=len(alerts), logs_analyzed=logs, days=7,
+        examples=[{
+            "service": a["service"], "observed_value": a["observed_value"], "unit": a["unit"],
+            "last_seen": a["last_seen"].isoformat(),
+        } for a in alerts[:5]],
+    ), 200
+
+
+@bp.route("/alerts/notifications", methods=["GET"])
+def notification_settings():
+    """
+    Get notification settings
+    ---
+    tags:
+      - Alerts
+    summary: Whether Discord is configured, and the minimum severity. The address stays secret
+    responses:
+      200:
+        description: Notification settings
+    """
+    return jsonify(
+        discord=discord_ready(current_app.config),
+        min_severity=current_app.config["NOTIFY_MIN_SEVERITY"],
+    ), 200
+
+
+@bp.route("/alerts/notifications/test", methods=["POST"])
+def test_notification():
+    """
+    Send a test message to Discord
+    ---
+    tags:
+      - Alerts
+    summary: Send a test message to Discord
+    responses:
+      200:
+        description: Message sent
+      400:
+        description: Discord is not configured
+      502:
+        description: Discord refused the message or did not answer
+    """
+    if not discord_ready(current_app.config):
+        return jsonify(error="Discord is not configured."), 400
+    try:
+        send_test(current_app.config, author())
+    except NotificationError as error:
+        return jsonify(error=str(error)), 502
+    return jsonify(message="Test message sent to Discord"), 200
+
+
+def change_event(event_id, update):
+    """Modifie une alerte et la renvoie, ou renvoie l'erreur."""
+    from pymongo import ReturnDocument
+
+    if not ObjectId.is_valid(event_id):
+        return jsonify(error="Alert not found"), 404
+    try:
+        event = current_app.extensions["mongo_db"].alert_events.find_one_and_update(
+            {"_id": ObjectId(event_id)}, update, return_document=ReturnDocument.AFTER
+        )
+    except PyMongoError:
+        current_app.logger.exception("Alert update failed")
+        return jsonify(error="Database unavailable"), 503
+    if not event:
+        return jsonify(error="Alert not found"), 404
+    return jsonify(serialize_alert_event(event)), 200
+
+
+@bp.route("/alert-events/<event_id>/snooze", methods=["POST"])
+def snooze_alert_event(event_id):
+    """
+    Snooze an alert
+    ---
+    tags:
+      - Alerts
+    summary: Pause an alert, without notification or escalation until it wakes up
+    parameters:
+      - in: path
+        name: event_id
+        type: string
+        required: true
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required: [minutes]
+          properties:
+            minutes:
+              type: integer
+              enum: [0, 60, 240, 1440]
+              description: 0 wakes the alert up
+    responses:
+      200:
+        description: Alert updated
+      400:
+        description: Invalid duration
+      404:
+        description: Alert not found
+      503:
+        description: Database unavailable
+    """
+    data = request.get_json(silent=True)
+    minutes = data.get("minutes") if isinstance(data, dict) else None
+    if type(minutes) is not int or minutes not in SNOOZE_MINUTES:
+        return jsonify(error="Choose 1 hour, 4 hours or 24 hours."), 400
+    now = datetime.now(timezone.utc)
+    return change_event(event_id, {
+        "$set": {"snoozed_until": now + timedelta(minutes=minutes) if minutes else None},
+        "$push": {"status_history": {
+            "status": f"snoozed for {minutes // 60} h" if minutes else "woken up",
+            "timestamp": now.isoformat(), "by": author(),
+        }},
+    })
+
+
+@bp.route("/alert-events/<event_id>/comments", methods=["POST"])
+def comment_alert_event(event_id):
+    """
+    Comment an alert
+    ---
+    tags:
+      - Alerts
+    summary: Add a comment to an alert
+    parameters:
+      - in: path
+        name: event_id
+        type: string
+        required: true
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required: [text]
+          properties:
+            text:
+              type: string
+              example: The payment gateway was restarted
+    responses:
+      200:
+        description: Comment added
+      400:
+        description: Empty or too long comment
+      404:
+        description: Alert not found
+      503:
+        description: Database unavailable
+    """
+    data = request.get_json(silent=True)
+    text = data.get("text") if isinstance(data, dict) else None
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1000:
+        return jsonify(error="Write a comment of 1000 characters at most."), 400
+    return change_event(event_id, {"$push": {"comments": {
+        "text": text.strip(), "by": author(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }}})

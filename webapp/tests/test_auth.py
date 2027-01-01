@@ -158,7 +158,7 @@ def test_viewer_is_read_only(auth_app, admin):
 def test_analyst_operates_but_does_not_manage_users(auth_app, admin):
     analyst = member(auth_app, admin, "analyst")
     assert analyst.post("/upload").status_code == 400  # autorise, fichier manquant
-    assert analyst.post("/alerts", json={"name": "Rule", "condition": {}}).status_code == 201
+    assert analyst.post("/alerts", json={"name": "Rule", "condition": {"level": "ERROR"}}).status_code == 201
     assert analyst.get("/api/users").status_code == 403
     assert add(analyst, "admin").status_code == 403
 
