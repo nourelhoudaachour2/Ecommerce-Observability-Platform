@@ -1,9 +1,11 @@
-"""Service ml-worker : lit Elasticsearch, detecte les anomalies et les enregistre dans MongoDB."""
+"""Service ml-worker : lit Elasticsearch, analyse les logs et enregistre le resultat dans MongoDB."""
 import hashlib
 import logging
 import os
 import signal
+import statistics
 import threading
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote_plus
 
@@ -14,6 +16,8 @@ from detector import (
     ALL, ERROR_LEVELS, AnomalyDetector, Bucket, NotEnoughData, fill_gaps, floor_time,
     group_incidents
 )
+from forecast import CONFIDENCE, ErrorForecaster
+from patterns import analyse
 
 logger = logging.getLogger("nexora.ml_worker")
 
@@ -128,7 +132,7 @@ def run_once(es, db, minutes=MINUTES, now=None):
         detector = AnomalyDetector(minutes).fit(buckets)
     except NotEnoughData as error:
         status.update(status="waiting", message=str(error))
-        db["ml_status"].update_one({"_id": "anomalies"}, {"$set": status}, upsert=True)
+        save_status(db, "anomalies", status)
         return []
 
     results = detector.score(buckets, incomplete_from=floor_time(now, minutes))
@@ -152,8 +156,130 @@ def run_once(es, db, minutes=MINUTES, now=None):
         trained_buckets=detector.trained_buckets, active_days=len(detector.active_days),
         services=len(detector.hourly) - 1,
     )
-    db["ml_status"].update_one({"_id": "anomalies"}, {"$set": status}, upsert=True)
+    save_status(db, "anomalies", status)
     return incidents
+
+
+def save_status(db, name, status):
+    db["ml_status"].update_one({"_id": name}, {"$set": status}, upsert=True)
+
+
+def read_messages(es, now):
+    """Chaque message distinct, avec son nombre, ses services et ses dates."""
+    response = es.search(
+        index=INDEX, size=0,
+        query={"range": {"timestamp": {
+            "gte": (now - timedelta(days=DAYS)).isoformat(), "lte": now.isoformat()
+        }}},
+        aggs={"messages": {
+            "terms": {"field": "message.keyword", "size": 2000},
+            "aggs": {
+                "errors": {"filter": {"terms": {"level": list(ERROR_LEVELS)}}},
+                "services": {"terms": {"field": "service", "size": 20}},
+                "first": {"min": {"field": "timestamp"}},
+                "last": {"max": {"field": "timestamp"}},
+            },
+        }},
+    )
+
+    def date(value):
+        return datetime.fromtimestamp(value["value"] / 1000, timezone.utc)
+
+    return [{
+        "message": b["key"], "count": b["doc_count"], "errors": b["errors"]["doc_count"],
+        "services": [s["key"] for s in b["services"]["buckets"]],
+        "first_seen": date(b["first"]), "last_seen": date(b["last"]),
+    } for b in response["aggregations"]["messages"]["buckets"]]
+
+
+def update_patterns(es, db, now=None):
+    """Groupes de messages similaires et nouveaux types de messages."""
+    now = now or datetime.now(timezone.utc)
+    patterns, quality = analyse(read_messages(es, now), now)
+    operations = [
+        UpdateOne({"_id": hashlib.sha256(p.template.encode()).hexdigest()[:24]}, {"$set": {
+            "template": p.template, "example": p.example, "count": p.count, "errors": p.errors,
+            "services": sorted(p.services), "first_seen": p.first_seen, "last_seen": p.last_seen,
+            "group": p.group, "group_name": p.group_name,
+            "is_new": p.is_new, "novelty": p.novelty, "updated_at": now,
+        }}, upsert=True)
+        for p in patterns
+    ]
+    if operations:
+        db["log_patterns"].bulk_write(operations, ordered=False)
+    db["log_patterns"].delete_many({"updated_at": {"$lt": now}})
+    save_status(db, "patterns", {
+        "status": "ready", "last_run": now, "messages": len(patterns),
+        "groups": len({p.group for p in patterns}), "silhouette": quality,
+    })
+    return patterns
+
+
+def update_forecast(es, db, now=None):
+    """Nombre d'erreurs attendu dans les 24 heures et les 7 jours qui viennent."""
+    now = now or datetime.now(timezone.utc)
+    hours = [b for b in read_buckets(es, 60, now) if b.service == ALL]
+    current, today = floor_time(now, 60), floor_time(now, 24 * 60)
+
+    # Les incidents deja detectes et les jours sans activite ne sont pas un rythme normal
+    abnormal = set()
+    for a in db["anomalies"].find({"service": ALL}):
+        time = floor_time(a["start"].replace(tzinfo=timezone.utc), 60)
+        while time < a["end"].replace(tzinfo=timezone.utc):
+            abnormal.add(time)
+            time += timedelta(hours=1)
+    logs, errors = defaultdict(int), defaultdict(int)
+    for b in hours:
+        day = floor_time(b.start, 24 * 60)
+        logs[day] += b.count
+        errors[day] += b.errors
+    active = [n for n in logs.values() if n]
+    minimum = 0.2 * statistics.median(active) if active else 0
+    training = {
+        b.start: b.errors for b in hours
+        if b.start < current and b.start not in abnormal
+        and logs[floor_time(b.start, 24 * 60)] > minimum
+    }
+    try:
+        model = ErrorForecaster().fit(training)
+    except NotEnoughData as error:
+        save_status(db, "forecast", {"status": "waiting", "last_run": now, "message": str(error)})
+        return None
+    days = model.next_days(today + timedelta(days=1))
+    trend, change = model.trend(days)
+    result = {
+        "updated_at": now, "confidence": CONFIDENCE, "model": "Poisson regression",
+        "usual_per_day": round(model.usual_per_day, 1), "trend": trend, "change_percent": change,
+        "history": [
+            {"time": day, "errors": n, "abnormal": any(floor_time(t, 1440) == day for t in abnormal)}
+            for day, n in sorted(errors.items())
+        ],
+        "next_hours": model.next_hours(current + timedelta(hours=1)),
+        "next_days": days,
+    }
+    db["forecasts"].update_one({"_id": "errors"}, {"$set": result}, upsert=True)
+    save_status(db, "forecast", {
+        "status": "ready", "last_run": now, "message": "", "training_hours": len(training),
+    })
+    return result
+
+
+# La prediction utilise les anomalies trouvees juste avant
+TASKS = {
+    "Detection": run_once, "Clustering": update_patterns, "Forecast": update_forecast,
+}
+
+
+def summary(name, result):
+    if not result:
+        return "nothing to report"
+    if name == "Forecast":
+        tomorrow = result["next_days"][0]
+        return f"Errors tomorrow: {tomorrow['expected']:.0f} ({tomorrow['low']}-{tomorrow['high']})"
+    if name == "Clustering":
+        groups = len({p.group for p in result})
+        return f"{len(result)} messages, {groups} groups, {sum(p.is_new for p in result)} new"
+    return f"Anomalies: {len(result)}"
 
 
 def main():
@@ -171,11 +297,12 @@ def main():
 
     logger.info("ML worker started: %s min buckets, every %s s", MINUTES, INTERVAL)
     while not stop.is_set():
-        try:
-            incidents = run_once(es, db)
-            logger.info("Detection completed | Anomalies: %s", len(incidents))
-        except Exception:
-            logger.exception("Detection failed")
+        for name, task in TASKS.items():
+            try:
+                result = task(es, db)
+                logger.info("%s completed | %s", name, summary(name, result))
+            except Exception:
+                logger.exception("%s failed", name)
         stop.wait(INTERVAL)
     client.close()
 
