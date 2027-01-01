@@ -55,6 +55,8 @@ def create_app():
     app.register_blueprint(anomalies_bp)
     from .routes.predictions import bp as predictions_bp
     app.register_blueprint(predictions_bp)
+    from .routes.machine_learning import bp as machine_learning_bp
+    app.register_blueprint(machine_learning_bp)
 
     # Sessions dans Redis, puis controle d'acces avant chaque requete
     app.config["SESSION_REDIS"] = redis.Redis(

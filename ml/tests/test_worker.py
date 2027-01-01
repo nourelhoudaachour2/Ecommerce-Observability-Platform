@@ -88,3 +88,47 @@ def test_forecast_ignores_detected_incidents():
     assert saved["next_days"][0]["time"] == datetime(2026, 12, 21)
     assert [h["abnormal"] for h in saved["history"] if h["time"] == datetime(2026, 12, 18)] == [True]
     worker.update_forecast(FakeElasticsearch(days=1), mongomock.MongoClient().db, now=NOW)
+
+
+class FakeIndex(FakeElasticsearch):
+    """Index en memoire pour l'ajout des categories."""
+
+    def __init__(self, logs):
+        super().__init__()
+        self.logs, self.indices, self.mapping = logs, self, None
+
+    def put_mapping(self, index, properties):
+        self.mapping = properties
+
+    def search(self, index, size, query, aggs=None, **options):
+        if aggs:
+            return super().search(index, size, query, aggs, **options)
+        todo = [(k, v) for k, v in self.logs.items() if "category" not in v][:size]
+        return {"hits": {"hits": [{"_id": k, "_source": v} for k, v in todo]}}
+
+    def bulk(self, index, operations, refresh):
+        for action, body in zip(operations[::2], operations[1::2]):
+            self.logs[action["update"]["_id"]].update(body["doc"])
+        return {"items": [{"update": {"status": 200}} for _ in operations[::2]]}
+
+
+def test_logs_are_tagged_once():
+    es = FakeIndex({str(i): {"service": "payment-service", "message": "Paid"} for i in range(1500)})
+    db = mongomock.MongoClient().db
+    assert worker.update_tags(es, db, now=NOW) == 1500
+    assert {log["category"] for log in es.logs.values()} == {"payment"}
+    assert "category" in es.mapping
+    assert worker.update_tags(es, db, now=NOW) == 0
+
+
+def test_alerts_for_strong_anomalies_and_rising_errors():
+    db = mongomock.MongoClient().db
+    worker.run_once(FakeElasticsearch(), db, now=NOW)
+    db.ml_settings.insert_one({"_id": "alerts", "min_score": 80})
+    db.forecasts.insert_one({"_id": "errors", "trend": "rising", "usual_per_day": 10,
+                             "next_days": [{"time": datetime(2026, 12, 21), "expected": 18.0}]})
+    created = worker.update_alerts(None, db, now=NOW)
+    assert {a["rule_name"] for a in db.alert_events.find()} == {"ML Anomaly", "Rising Error Trend"}
+    db.alert_events.update_many({}, {"$set": {"status": "resolved"}})
+    assert created >= 3 and worker.update_alerts(None, db, now=NOW) == 0
+    assert {a["status"] for a in db.alert_events.find()} == {"resolved"}

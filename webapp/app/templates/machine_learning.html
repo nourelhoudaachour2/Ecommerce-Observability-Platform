@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXORA | Machine Learning</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Styles communs : identiques au Dashboard */
+html{font-size:clamp(9px,min(.9vw,1.6vh),22px)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#fbfbf6;color:#22260f;font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:24rem;background:radial-gradient(60% 100% at 55% 0%,rgba(169,183,101,.30),transparent 72%);pointer-events:none;z-index:0}
+.ic{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* SIDEBAR */
+.sidebar{position:fixed;inset:0 auto 0 0;width:16.5rem;overflow:hidden;background:linear-gradient(180deg,#2a310f 0%,#343c13 55%,#3f4917 100%);color:#fff;padding:1.6rem 1.1rem 1.2rem;display:flex;flex-direction:column;z-index:2}
+.sidebar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 340' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%235a6a14' stop-opacity='0'/><stop offset='1' stop-color='%238fa23c' stop-opacity='.55'/></linearGradient></defs><path d='M0 170C60 110 120 250 240 150V340H0Z' fill='url(%23g)'/><path d='M0 230C80 170 150 300 240 210V340H0Z' fill='%235a6a14' fill-opacity='.25'/><path d='M0 120C70 70 130 190 240 100' fill='none' stroke='%23a9b765' stroke-opacity='.35' stroke-width='1.5'/></svg>") no-repeat bottom/100% 100%}
+.sidebar>*{position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.8rem;font-weight:800;letter-spacing:.02em;margin:0 0 1.9rem .4rem}
+.logo svg{width:2rem;height:2rem}
+.mt{font-size:.82rem;font-weight:700;letter-spacing:.06em;color:#babea0;margin:1.6rem 0 .6rem .5rem}
+.mt.first{margin-top:0}
+.nav{display:flex;align-items:center;gap:.95rem;color:#f8f8ef;text-decoration:none;padding:.8rem .95rem;border-radius:.8rem;font-weight:600;font-size:1.08rem;margin:.2rem 0;transition:background .15s}
+.nav:hover{background:rgba(255,255,255,.09)}
+.nav.active{background:linear-gradient(135deg,#7c8f2c,#66771d);box-shadow:0 .3rem .9rem rgba(113,132,38,.45)}
+.user{margin-top:auto;display:flex;align-items:center;gap:.85rem;padding:.85rem;border-radius:.9rem;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.06)}
+.avatar{position:relative;width:2.5rem;height:2.5rem;border-radius:50%;background:#f1f3e5;color:#5f6f20;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.avatar::after{content:"";position:absolute;right:-.05rem;bottom:.05rem;width:.7rem;height:.7rem;background:#22c55e;border:2px solid #363e14;border-radius:50%}
+.user b{display:block;font-size:1rem}.user small{font-size:.85rem;color:#dbdfba}
+
+/* MAIN */
+.main{position:relative;z-index:1;margin-left:16.5rem;height:100vh;padding:1.1rem 1.6rem 1rem 1.6rem;display:grid;grid-template-rows:auto auto auto minmax(0,1.15fr) minmax(0,1fr);gap:.9rem}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar h1{margin:0;font-size:2.3rem;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.sub{color:#7a7f5f;font-size:1.02rem;margin-top:.3rem;font-weight:500}
+.actions{display:flex;align-items:center;gap:1.5rem}
+.date{display:flex;align-items:center;gap:.55rem;font-size:1rem;font-weight:600}
+.pill{display:flex;align-items:center;gap:.5rem;border:1.5px solid #86e0a8;background:#effcf4;color:#0f9a4d;font-weight:700;font-size:.98rem;padding:.65rem 1.3rem;border-radius:2rem}
+.pill::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:currentColor}
+.pill.bad{border-color:#f7b6c2;background:#fff0f3;color:#d6334f}
+.bell{position:relative;display:flex}.bell .ic{width:1.55rem;height:1.55rem}
+.bell::after{content:"";position:absolute;top:-.1rem;right:-.1rem;width:.6rem;height:.6rem;border-radius:50%;background:#6b7d1f;border:2px solid #fbfbf6}
+.btn{display:flex;align-items:center;gap:.55rem;border:0;color:#fff;font-weight:700;font-size:1.02rem;padding:.85rem 1.5rem;border-radius:.8rem;background:linear-gradient(135deg,#6b7d1f,#47540f);box-shadow:0 .4rem 1rem rgba(107,125,31,.35);cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.08)}
+html{font-size:calc((100vw - 17px) / 104.5)}
+body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto;background:#fbfbf7}
+.sidebar{width:14.1875rem;padding:1.6rem .95rem 1.9rem;overflow-y:auto;background:linear-gradient(180deg,#2f3611,#363e14 60%,#2a310f)}
+.sidebar::before{height:17rem;bottom:3rem;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 227 270' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%236b7d1f' stop-opacity='.65'/><stop offset='1' stop-color='%236b7d1f' stop-opacity='0'/></linearGradient></defs><path d='M0 90C80 80 120 180 227 140V230C140 250 80 140 0 170Z' fill='url(%23g)'/><path d='M0 95C80 85 120 185 227 145' fill='none' stroke='%23a9b765' stroke-opacity='.5'/></svg>") no-repeat bottom/100% 100%}
+.logo{font-size:1.45rem;margin:0 0 2.1rem .6rem;gap:.7rem}.logo svg{width:1.6rem;height:1.6rem}
+.mt{font-size:.75rem;margin:1.7rem 0 .75rem .75rem}.mt.first{margin-top:0}
+.nav{white-space:nowrap;font-size:.9rem;height:2.35rem;padding:0 1rem;margin:0 0 .28rem;gap:.95rem;border-radius:.55rem;flex:none}
+.user{padding:.75rem .9rem;flex:none}.user b{font-size:.9rem}.user small{font-size:.78rem}
+
+.main{margin-left:14.1875rem;height:auto;padding:0 1.5rem 1.4375rem 1.25rem;gap:0;grid-template-rows:6.4375rem 7.5625rem 3.5625rem 17.9375rem 15.8125rem;grid-template-columns:minmax(0,1fr)}
+.topbar{padding:0 .5rem 0 .35rem;align-self:center}
+.topbar h1{font-size:2.05rem}.sub{font-size:1rem;margin-top:.15rem}
+.actions{gap:1.75rem}.date{font-size:.84rem}.date .ic{width:1.3rem;height:1.3rem}
+.pill{font-size:.81rem;height:2.4rem;padding:0 1.1rem}
+.bell .ic{width:1.6rem;height:1.6rem}
+.btn{font-size:.88rem;height:2.4rem;width:7rem;justify-content:center;padding:0}
+@media(min-width:901px){.sidebar{width:15.75rem}.main{margin-left:15.75rem}}
+
+/* PAGE MACHINE LEARNING */
+.main{height:auto;min-height:100vh;display:flex;flex-direction:column;gap:1.1rem;padding:1.3rem 1.5rem 2rem 1.25rem}
+.topbar{align-self:stretch;padding:0 .3rem}.actions{gap:1.1rem}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}
+.stat{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:.35rem .7rem;padding:1.1rem 1rem;border:1px solid var(--line);border-radius:1rem;background:#fff;text-align:center}
+.stat i{display:grid;place-items:center;width:2.3rem;height:2.3rem;border-radius:.7rem}.stat i .ic{width:1.25rem;height:1.25rem}
+.stat div{display:contents}.stat span{font-size:.86rem;font-weight:800;text-align:left}
+.stat b{grid-column:1/3;font-size:2.35rem;font-weight:800;line-height:1.15}
+.stat small{grid-column:1/3;font-size:.8rem;font-weight:600;color:var(--muted)}
+.g{background:#eef1df;color:#3f4a10}.r{background:#fce6e3;color:#b3321f}.b{background:#e2f1f8;color:#12719a}.o{background:#fdeed6;color:#a35a00}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.9rem}.wide{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.card{border:1px solid var(--line);border-radius:1rem;background:#fff;padding:1rem 1.2rem;min-width:0}
+.hd{display:flex;align-items:flex-start;gap:.8rem;margin-bottom:.7rem;flex-wrap:wrap}.hd>div:first-child{flex:1;min-width:14rem}
+h2{margin:0;font-size:1.15rem;font-weight:800}.hd p{margin:.1rem 0 0;font-size:.84rem;color:var(--muted);font-weight:500}
+.plot{position:relative;height:16.5rem}
+.key{display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;font-weight:600;margin-top:.5rem}.key i{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;margin-right:.4rem;vertical-align:-.05rem}
+select,input[type=number]{height:2.2rem;padding:0 .6rem;border:1px solid #d5d2c2;border-radius:.6rem;background:#fff;color:var(--ink);font:600 .84rem 'Plus Jakarta Sans',Arial,sans-serif}
+.tools{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{font-size:.78rem;text-align:left;padding:.55rem .7rem;white-space:nowrap}td{padding:.6rem .7rem;border-top:1px solid #efede3;font-weight:500;vertical-align:middle}
+.nw{white-space:nowrap}.n{text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;padding:.22rem .7rem;border-radius:2rem;font-size:.78rem;font-weight:700;white-space:nowrap}
+.surge{background:#dff0f8;color:#0f5f83}.drop{background:#ecebe2;color:#565a45}.errors{background:#fce0db;color:#a12a18}.latency{background:#fdebcd;color:#8a4d00}.new{background:#e3f1d3;color:#35600f}
+.score{display:flex;align-items:center;gap:.5rem;font-weight:800;font-variant-numeric:tabular-nums}.score div{width:3.6rem;height:.45rem;border-radius:1rem;background:#eceadf;overflow:hidden}.score div i{display:block;height:100%;background:#76882a}.score.hot div i{background:#d9483b}
+.link{border:0;background:none;padding:0;color:#4f5e12;font:700 .86rem 'Plus Jakarta Sans',Arial,sans-serif;text-decoration:underline;text-underline-offset:.2rem;cursor:pointer;white-space:nowrap}
+.pg{display:flex;justify-content:space-between;align-items:center;margin-top:.7rem;font-size:.82rem;font-weight:600;color:var(--muted)}
+.plain{height:2.2rem;padding:0 .9rem;border:1px solid #d5d2c2;border-radius:.6rem;background:#fff;color:var(--ink);font:700 .82rem 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer}.plain:hover{background:var(--beige)}.plain:disabled{opacity:.4;cursor:default}
+.limit{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--line);font-size:.86rem;font-weight:700}.limit .link{margin-left:auto}.limit input{width:5rem}
+.bar{display:grid;grid-template-columns:5.5rem 1fr 7rem;gap:.7rem;align-items:center;font-size:.85rem;font-weight:600;margin:.55rem 0}.bar div{height:.65rem;border-radius:1rem;background:#f1efe4;overflow:hidden}.bar div i{display:block;height:100%;border-radius:1rem;background:#76882a}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+h3{margin:1.1rem 0 .4rem;font-size:.92rem;font-weight:800}
+.ent{display:flex;justify-content:space-between;gap:1rem;font-size:.83rem;padding:.35rem 0;border-top:1px solid #efede3;font-weight:600}.ent span:first-child{overflow-wrap:anywhere}.ent em{font-style:normal;color:var(--muted);margin-right:.4rem}
+details summary{cursor:pointer;font-weight:700}details ul{margin:.4rem 0 .2rem;padding-left:1.2rem;color:var(--muted);font-size:.83rem;line-height:1.7}
+.empty{color:var(--muted);text-align:center;padding:1.6rem;font-weight:600;font-size:.88rem}
+#detail{border:0;border-radius:1rem;padding:1.5rem;width:min(62rem,94vw);max-height:90vh;overflow-y:auto;color:var(--ink);box-shadow:0 1.5rem 4rem rgba(26,30,9,.35)}#detail::backdrop{background:rgba(25,29,8,.5)}
+#detail header{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start}#detail header p{margin:.3rem 0 0;color:var(--muted);font-size:.88rem;font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1rem 0}.facts div{background:var(--beige);border-radius:.8rem;padding:.7rem .9rem;font-size:.82rem;font-weight:600;color:var(--muted)}.facts b{display:block;color:var(--ink);font-size:1.25rem}
+.causes{margin:0;padding-left:1.1rem;font-size:.88rem;line-height:1.8}
+#toast{position:fixed;right:1.5rem;bottom:1.5rem;background:#22260f;color:#fff;padding:.8rem 1.2rem;border-radius:.7rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.show{opacity:1}
+@media(max-width:900px){html{font-size:14px}.sidebar{display:none}.main{margin-left:0;padding:1rem}.topbar,.actions{flex-wrap:wrap;gap:.8rem}.stats{grid-template-columns:1fr 1fr}.two,.wide{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+</head>
+<body>
+<svg style="display:none"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 17V4M7 9l5-5 5 5M5 21h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/></symbol>
+<symbol id="i-diamond" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fill-opacity=".25"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-api" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/><path d="M6 9h3M6 12h3M15 9h3M15 12h3"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="currentColor" fill-opacity=".1"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17.5h2M12 17.5h2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+</defs></svg>
+
+<aside class="sidebar">
+  <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 2l12 14-12 14L4 16z" fill="none" stroke="#c9d25a" stroke-width="3" stroke-linejoin="round"/><path d="M16 10l6 6-6 6-6-6z" fill="#a9b52e"/></svg>NEXORA</div>
+  <div class="mt first">MAIN MENU</div>
+  <a class="nav" href="/dashboard"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="nav" href="/log-explorer"><svg class="ic"><use href="#i-search"/></svg>Logs Explorer</a>
+  <a class="nav" href="/log-simulator"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Log Simulator</a>
+  <a class="nav" href="/upload-files"><svg class="ic"><use href="#i-upload"/></svg>Upload Files</a>
+  <a class="nav" href="/search-history-page"><svg class="ic"><use href="#i-clock"/></svg>Search History</a>
+  <a class="nav" href="/alerts-page"><svg class="ic"><use href="#i-diamond"/></svg>Alerts</a>
+  <div class="mt">OBSERVABILITY</div>
+  <a class="nav" href="/analytics"><svg class="ic"><use href="#i-list"/></svg>Analytics</a>
+  <a class="nav active" href="/machine-learning"><svg class="ic" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.500 6h7M7.200 8.200l3.600 7.600M16.800 8.200l-3.600 7.600"/></svg>Machine Learning</a>
+  <a class="nav" href="/health"><svg class="ic"><use href="#i-target"/></svg>Services Health</a>
+  <a class="nav" href="/metadata-explorer"><svg class="ic"><use href="#i-db"/></svg>Metadata Explorer</a>
+  <div class="mt">SYSTEM</div>
+  <a class="nav" href="/apidocs"><svg class="ic"><use href="#i-api"/></svg>API Documentation</a>
+  {% include "sidebar-user.html" %}
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div><h1>Machine Learning</h1><div class="sub">Anomalies, message groups and forecasts computed from your logs</div></div>
+    <div class="actions"><div class="pill" id="state">Checking...</div><button class="btn" id="refresh" type="button"><svg class="ic"><use href="#i-refresh"/></svg>Refresh</button></div>
+  </header>
+  <div class="stats">
+    <div class="stat"><i class="r"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3ZM12 10v4.500M12 17.500v.01"/></svg></i><div><span>Anomalies</span><b id="sAnomalies">—</b><small id="sAnomaliesNote">&nbsp;</small></div></div>
+    <div class="stat"><i class="o"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg></i><div><span>Errors expected tomorrow</span><b id="sForecast">—</b><small id="sForecastNote">&nbsp;</small></div></div>
+    <div class="stat"><i class="b"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg></i><div><span>Message groups</span><b id="sGroups">—</b><small id="sGroupsNote">&nbsp;</small></div></div>
+    <div class="stat"><i class="g"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.500" cy="8.500" r="1"/></svg></i><div><span>Logs tagged</span><b id="sTagged">—</b><small id="sTaggedNote">&nbsp;</small></div></div>
+  </div>
+
+  <div class="two">
+    <section class="card"><div class="hd"><div><h2>Anomaly Timeline</h2><p>Select a point to see its logs</p></div></div>
+      <div class="plot"><canvas id="timeline" role="img" aria-label="Anomaly score over time"></canvas></div><div class="key" id="kinds"></div></section>
+    <section class="card"><div class="hd"><div><h2>Error Forecast</h2><p id="trend">&nbsp;</p></div></div>
+      <div class="plot"><canvas id="forecast" role="img" aria-label="Errors per day, real and expected"></canvas></div>
+      <div class="key"><span><i style="background:#5a6a14"></i>Real errors</span><span><i style="background:#d9483b"></i>Forecast</span><span><i style="background:#f6cfc8"></i>90 % interval</span><span><i style="background:#b9b6a5"></i>Day with an incident</span></div></section>
+  </div>
+
+  <div class="two wide">
+    <section class="card"><div class="hd"><div><h2>Detected Anomalies</h2><p>Compared with the usual activity at the same hour</p></div>
+        <div class="tools"><select id="fKind" aria-label="Type"><option value="">All types</option><option value="surge">Traffic surge</option><option value="drop">Missing logs</option><option value="errors">Error burst</option><option value="latency">Slow responses</option></select>
+        <select id="fService" aria-label="Service"><option value="">All series</option></select>
+        <select id="fScore" aria-label="Minimum score"><option value="50">Score 50+</option><option value="80">Score 80+</option><option value="95">Score 95+</option></select></div></div>
+      <div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Score</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pg"><span id="count"></span><div class="tools"><button class="plain" id="prev" type="button">Previous</button><button class="plain" id="next" type="button">Next</button></div></div>
+      <div class="limit">{% if current_user.is_authenticated and current_user.role != 'viewer' %}<label for="limit">Create an alert from score</label><input id="limit" type="number" min="50" max="100" step="1"><button class="plain" id="save" type="button">Save</button>{% else %}<span>An alert is created from score <b id="limitText">—</b></span>{% endif %}<a class="link" href="/alerts-page">Open Alert Center</a></div></section>
+    <section class="card"><div class="hd"><div><h2>Automatic Tags</h2><p>Category from the service, or predicted from the message</p></div></div>
+      <div id="categories"></div><h3>Extra tags</h3><div id="tags" class="tools"></div><h3>Found in messages</h3><div id="entities"></div></section>
+  </div>
+
+  <div>
+    <section class="card"><div class="hd"><div><h2>Message Groups</h2><p>Similar messages are grouped together</p></div><div class="tools"><select id="fNew" aria-label="Groups"><option value="">All groups</option><option value="true">With new messages</option></select></div></div>
+      <div class="tw"><table><thead><tr><th>Group</th><th class="n">Logs</th><th class="n">Errors</th><th></th></tr></thead><tbody id="groups"></tbody></table></div><div class="pg"><span></span><button class="plain" id="more" type="button">Show all groups</button></div></section>
+  </div>
+</main>
+
+<dialog id="detail" aria-labelledby="dTitle"><header><div><h2 id="dTitle"></h2><p id="dWhen"></p></div><button class="plain" id="close" type="button">Close</button></header>
+  <div class="facts" id="facts"></div><h3>Probable causes</h3><ul class="causes" id="causes"></ul>
+  <h3>Activity around it</h3><div class="plot" style="height:11rem"><canvas id="context" role="img" aria-label="Logs before, during and after the anomaly"></canvas></div>
+  <h3 id="logTitle"></h3><div class="tw"><table><thead><tr><th>Date</th><th>Level</th><th>Service</th><th>Message</th><th class="n">Status</th><th class="n">Time</th></tr></thead><tbody id="logs"></tbody></table></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n ?? 0).toLocaleString('en-US');
+const KIND = {surge:['Traffic surge','#1d8bb5'], drop:['Missing logs','#8a8f72'], errors:['Error burst','#d9483b'], latency:['Slow responses','#e0951f']};
+const FIELD = {message:'Message', event:'Event', status_code:'Status code', user_id:'User', ip_address:'IP address', service:'Service'};
+const ENTITY = {ip:'IP', email:'Email', url:'URL', username:'User'};
+const title = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const day = t => new Date(t).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+const utcDay = t => new Date(t).toLocaleDateString('en-US', {month:'short', day:'numeric', timeZone:'UTC'});
+const hour = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const empty = (n, text) => `<tr><td colspan="${n}" class="empty">${text}</td></tr>`;
+const charts = {};
+let page = 1, pages = 1, timer, allGroups = false;
+const PER = 8;
+
+async function get(url, options) {
+  const r = await fetch(url, options), d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Service unavailable');
+  return d;
+}
+function toast(text) { $('toast').textContent = text; $('toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('show'), 3500); }
+function draw(id, config) {
+  charts[id]?.destroy();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  Chart.defaults.font.family = "'Plus Jakarta Sans',Arial,sans-serif"; Chart.defaults.font.size = Math.round(rem * .76); Chart.defaults.color = '#4a4e3a';
+  config.options = {responsive:true, maintainAspectRatio:false, ...config.options};
+  charts[id] = new Chart($(id), config);
+}
+const axis = {border:{display:false}, grid:{color:'#f3f1e8'}};
+
+async function loadTimeline() {
+  const first = await get('/api/anomalies?per_page=100');
+  const list = first.anomalies;
+  $('sAnomalies').textContent = num(first.total);
+  const strong = list.filter(a => a.score >= 80).length;
+  $('sAnomaliesNote').textContent = `${strong} with a score of 80 or more`;
+  $('kinds').innerHTML = Object.entries(KIND).map(([, [name, colour]]) => `<span><i style="background:${colour}"></i>${name}</span>`).join('');
+  const old = $('fService').value, names = [...new Set(list.map(a => a.service))].sort();
+  $('fService').innerHTML = '<option value="">All series</option>' + names.map(s => `<option value="${esc(s)}">${esc(s === 'all-services' ? 'Whole platform' : s)}</option>`).join('');
+  $('fService').value = names.includes(old) ? old : '';
+  draw('timeline', {type:'scatter',
+    data:{datasets:Object.entries(KIND).map(([kind, [label, colour]]) => ({label, backgroundColor:colour, pointRadius:6, pointHoverRadius:8,
+      data:list.filter(a => a.kind === kind).map(a => ({x:+new Date(a.start), y:a.score, a}))}))},
+    options:{onClick:(e, hits, chart) => { if (hits[0]) open(chart.data.datasets[hits[0].datasetIndex].data[hits[0].index].a.id); },
+      onHover:(e, hits) => { e.native.target.style.cursor = hits.length ? 'pointer' : ''; },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => c.raw.a.description, afterLabel:c => `${day(c.raw.x)}, ${hour(c.raw.x)} · score ${c.raw.y}`}}},
+      scales:{x:{...axis, type:'linear', grid:{display:false}, ticks:{maxTicksLimit:7, callback:day}}, y:{...axis, min:50, max:102, title:{display:true, text:'Score'}, ticks:{stepSize:10, callback:v => v > 100 ? '' : v}}}}});
+}
+
+async function loadForecast() {
+  const d = await get('/api/forecast');
+  if (d.status !== 'ready') { $('trend').textContent = d.message; return; }
+  const next = d.next_days[0], past = d.history.slice(-21), n = past.length;
+  $('sForecast').textContent = Math.round(next.expected);
+  $('sForecastNote').textContent = `Between ${next.low} and ${next.high} · ${Math.round(d.usual_per_day)} usually`;
+  $('trend').textContent = d.trend === 'stable' ? 'Next 7 days: stable' : `Next 7 days: ${d.trend} (${d.change_percent > 0 ? '+' : ''}${d.change_percent} %)`;
+  const gap = Array(n).fill(null), normal = past.filter(h => !h.abnormal).map(h => h.errors);
+  // Une journee d'incident peut ecraser l'echelle : elle est coupee, sa valeur reste dans l'infobulle
+  const top = Math.max(...normal, ...d.next_days.map(x => x.high), 5) * 1.6;
+  draw('forecast', {data:{labels:[...past, ...d.next_days].map(h => utcDay(h.time)), datasets:[
+      {type:'bar', label:'Real errors', data:past.map(h => h.errors), backgroundColor:past.map(h => h.abnormal ? '#b9b6a5' : '#5a6a14'), borderRadius:3, order:3},
+      {type:'line', label:'High', data:[...gap, ...d.next_days.map(x => x.high)], borderWidth:0, pointRadius:0, backgroundColor:'rgba(217,72,59,.22)', fill:'+1', order:2},
+      {type:'line', label:'Low', data:[...gap, ...d.next_days.map(x => x.low)], borderWidth:0, pointRadius:0, order:2},
+      {type:'line', label:'Forecast', data:[...gap, ...d.next_days.map(x => x.expected)], borderColor:'#d9483b', backgroundColor:'#d9483b', borderWidth:2, pointRadius:3, order:1}]},
+    options:{interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{filter:c => c.raw != null}},
+      scales:{x:{...axis, grid:{display:false}, ticks:{maxRotation:0, autoSkipPadding:14}}, y:{...axis, beginAtZero:true, max:Math.ceil(top / 5) * 5, title:{display:true, text:'Errors per day'}, ticks:{precision:0, maxTicksLimit:6}}}}});
+}
+
+async function loadRows() {
+  const q = new URLSearchParams({page, per_page:PER, min_score:$('fScore').value});
+  if ($('fKind').value) q.set('kind', $('fKind').value);
+  if ($('fService').value) q.set('service', $('fService').value);
+  const d = await get('/api/anomalies?' + q);
+  pages = Math.max(1, d.total_pages);
+  $('rows').innerHTML = d.anomalies.length ? d.anomalies.map(a => `<tr><td class="nw">${day(a.start)}, ${hour(a.start)}</td><td><span class="chip ${esc(a.kind)}">${KIND[a.kind][0]}</span></td><td>${esc(a.description)}</td>
+    <td><div class="score${a.score >= 95 ? ' hot' : ''}"><div><i style="width:${a.score}%"></i></div>${Math.round(a.score)}</div></td><td class="n"><button class="link" type="button" data-id="${esc(a.id)}">View logs</button></td></tr>`).join('') : empty(5, 'No anomaly matches these filters');
+  $('count').textContent = `${num(d.total)} anomalies · page ${page} of ${pages}`;
+  $('prev').disabled = page <= 1; $('next').disabled = page >= pages;
+}
+
+async function loadSummary() {
+  const d = await get('/api/ml/summary'), top = Math.max(1, ...d.categories.map(c => c.count));
+  $('sTagged').textContent = num(d.tagged_logs);
+  $('sTaggedNote').textContent = d.total_logs ? `${Math.round(d.tagged_logs / d.total_logs * 100)} % of all logs` : 'No logs yet';
+  $('categories').innerHTML = d.categories.map(c => `<div class="bar"><span>${esc(title(c.value))}</span><div><i style="width:${c.count / top * 100}%"></i></div><span>${num(c.count)} (${(c.count / d.tagged_logs * 100).toFixed(1)}%)</span></div>`).join('') || '<div class="empty">Tags appear after the next run</div>';
+  const look = {error:'errors', slow:'latency', timeout:'latency', security:'surge'};
+  $('tags').innerHTML = d.tags.map(t => `<span class="chip ${look[t.value] || 'drop'}">${esc(title(t.value))} · ${num(t.count)}</span>`).join('') || '<span class="empty">None</span>';
+  $('entities').innerHTML = Object.entries(d.entities).flatMap(([k, list]) => list.slice(0, 3).map(e => `<div class="ent"><span><em>${ENTITY[k]}</em>${esc(e.value)}</span><span>${num(e.count)}</span></div>`)).join('') || '<div class="empty">No IP, email, URL or user name in messages yet</div>';
+  if ($('limit')) { if (document.activeElement !== $('limit')) $('limit').value = d.alert_min_score; } else $('limitText').textContent = d.alert_min_score;
+}
+
+async function loadGroups() {
+  const all = await get('/api/log-patterns'), list = $('fNew').value ? all.groups.filter(g => g.new) : all.groups;
+  $('sGroups').textContent = num(all.total);
+  const fresh = all.groups.reduce((a, g) => a + g.new, 0);
+  $('sGroupsNote').textContent = `${num(all.messages)} different messages · ${fresh} new`;
+  $('groups').innerHTML = list.length ? list.slice(0, allGroups ? 999 : 10).map(g => `<tr><td>${g.messages.length > 1 ? `<details><summary>${esc(g.name)} <small>(${g.messages.length} messages)</small></summary><ul>${g.messages.map(m => `<li>${esc(m.template)} · ${num(m.count)}${m.is_new ? ' · new' : ''}</li>`).join('')}</ul></details>` : `<b>${esc(g.name)}</b>`}</td>
+    <td class="n">${num(g.count)}</td><td class="n">${num(g.errors)}</td><td>${g.new ? `<span class="chip new">${g.new} new</span>` : ''}</td></tr>`).join('') : empty(4, 'No group to show');
+  $('more').hidden = list.length <= 10;
+  $('more').textContent = allGroups ? 'Show fewer groups' : `Show all ${list.length} groups`;
+}
+
+async function loadState() {
+  const d = await get('/api/anomalies/status'), ok = d.status === 'ready' && Date.now() - new Date(d.last_run) < 15 * 60000;
+  $('state').className = 'pill' + (ok ? '' : ' bad');
+  $('state').textContent = d.status !== 'ready' ? d.message : ok ? `Model updated at ${hour(d.last_run)}` : 'ml-worker is not running';
+}
+
+async function open(id) {
+  let d;
+  try { d = await get('/api/anomalies/' + encodeURIComponent(id)); } catch (e) { return toast(e.message); }
+  const ms = v => v == null ? '—' : num(Math.round(v)) + ' ms';
+  $('dTitle').textContent = d.description;
+  $('dWhen').textContent = `${day(d.start)}, ${hour(d.start)} to ${day(d.end)}, ${hour(d.end)} · score ${d.score} of 100`;
+  $('facts').innerHTML = [['Logs', num(d.observed.logs), Math.round(d.expected.logs)], ['Errors', num(d.observed.errors), Math.round(d.expected.errors)], ['Response time', ms(d.observed.response_time_ms), ms(d.expected.response_time_ms)]]
+    .map(([name, a, b]) => `<div>${name}<b>${a}</b>${b} expected</div>`).join('');
+  $('causes').innerHTML = d.influencers.map(c => `<li><b>${esc(FIELD[c.field] || c.field)}: ${esc(c.value)}</b> in ${Math.round(c.share * 100)} % of these logs</li>`).join('')
+    || `<li>${d.kind === 'drop' ? 'No log was received: the source or the ingestion may have stopped.' : 'No single value stands out.'}</li>`;
+  $('logTitle').textContent = d.total_logs > d.logs.length ? `Logs (${d.logs.length} of ${num(d.total_logs)})` : `Logs (${d.total_logs})`;
+  $('logs').innerHTML = d.logs.length ? d.logs.map(l => `<tr><td class="nw">${day(l.timestamp)}, ${hour(l.timestamp)}</td><td><span class="chip ${['ERROR','CRITICAL'].includes(l.level) ? 'errors' : l.level === 'WARN' ? 'latency' : 'drop'}">${esc(l.level)}</span></td><td>${esc(l.service)}</td><td>${esc(l.message)}</td><td class="n">${esc(l.status_code)}</td><td class="n nw">${ms(l.response_time_ms)}</td></tr>`).join('') : empty(6, 'No log in this period');
+  if (!$('detail').open) $('detail').showModal();
+  $('detail').scrollTop = 0;
+  const inside = t => t >= +new Date(d.start) && t < +new Date(d.end);
+  draw('context', {type:'bar', data:{labels:d.context.map(c => `${day(c.time)} ${hour(c.time)}`), datasets:[{label:'Logs', data:d.context.map(c => c.logs), backgroundColor:d.context.map(c => inside(c.time) ? '#d9483b' : '#c3cc94'), borderRadius:3}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{...axis, grid:{display:false}, ticks:{maxRotation:0, autoSkipPadding:20}}, y:{...axis, beginAtZero:true, ticks:{precision:0, maxTicksLimit:5}}}}});
+}
+
+async function loadAll() {
+  const results = await Promise.allSettled([loadState(), loadTimeline(), loadForecast(), loadRows(), loadSummary(), loadGroups()]);
+  const failed = results.find(r => r.status === 'rejected');
+  if (failed) { console.error(failed.reason); toast(failed.reason.message); }
+}
+const again = f => f().catch(e => toast(e.message));
+['fKind', 'fService', 'fScore'].forEach(id => $(id).addEventListener('change', () => { page = 1; again(loadRows); }));
+$('fNew').addEventListener('change', () => again(loadGroups));
+$('more').addEventListener('click', () => { allGroups = !allGroups; again(loadGroups); });
+$('prev').addEventListener('click', () => { page--; again(loadRows); });
+$('next').addEventListener('click', () => { page++; again(loadRows); });
+$('rows').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) open(b.dataset.id); });
+$('close').addEventListener('click', () => $('detail').close());
+$('refresh').addEventListener('click', loadAll);
+$('save')?.addEventListener('click', async () => {
+  try {
+    const d = await get('/api/ml/settings', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({alert_min_score:Number($('limit').value)})});
+    toast(`Saved. Alerts start at score ${d.alert_min_score}.`);
+  } catch (e) { toast(e.message); }
+});
+loadAll();
+setInterval(loadAll, 60000);
+</script>
+</body>
+</html>

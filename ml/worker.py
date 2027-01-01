@@ -18,6 +18,7 @@ from detector import (
 )
 from forecast import CONFIDENCE, ErrorForecaster
 from patterns import analyse
+from tagging import CategoryClassifier, tag_logs
 
 logger = logging.getLogger("nexora.ml_worker")
 
@@ -112,7 +113,7 @@ def to_document(incident, minutes, causes, now):
         "observed": {"logs": b.count, "errors": b.errors, "response_time_ms": b.latency},
         "expected": {
             "logs": round(r.expected_count, 1), "errors": round(r.expected_errors, 1),
-            "response_time_ms": round(r.expected_latency),
+            "response_time_ms": round(r.expected_latency) if r.expected_latency > 1 else None,
         },
         "updated_at": now,
     }
@@ -264,15 +265,106 @@ def update_forecast(es, db, now=None):
     return result
 
 
-# La prediction utilise les anomalies trouvees juste avant
+# Champs ajoutes a l'index par ce service ; les champs existants ne changent pas
+TAG_FIELDS = {
+    "category": {"type": "keyword"},
+    "category_confidence": {"type": "float"},
+    "ml_tags": {"type": "keyword"},
+    "entities": {"properties": {
+        "ip": {"type": "ip", "ignore_malformed": True},
+        "email": {"type": "keyword"}, "url": {"type": "keyword", "ignore_above": 1024},
+        "username": {"type": "keyword"},
+    }},
+}
+BATCH, MAX_BATCHES = 1000, 20
+
+
+def update_tags(es, db, now=None):
+    """Donne une categorie aux logs qui n'en ont pas encore. Le modele est reappris a chaque fois."""
+    now = now or datetime.now(timezone.utc)
+    es.indices.put_mapping(index=INDEX, properties=TAG_FIELDS)
+    classifier = CategoryClassifier().fit([
+        (m["message"], m["services"][0], m["count"]) for m in read_messages(es, now)
+        if len(m["services"]) == 1
+    ])
+    tagged = 0
+    for _ in range(MAX_BATCHES):
+        hits = es.search(
+            index=INDEX, size=BATCH,
+            query={"bool": {"must_not": {"exists": {"field": "category"}}}},
+            source=["message", "service", "level", "status_code", "response_time_ms"],
+        )["hits"]["hits"]
+        if not hits:
+            break
+        operations = []
+        for hit, fields in zip(hits, tag_logs([h["_source"] for h in hits], classifier)):
+            operations += [{"update": {"_id": hit["_id"]}}, {"doc": fields}]
+        response = es.bulk(index=INDEX, operations=operations, refresh=True)
+        done = sum(item["update"]["status"] == 200 for item in response["items"])
+        tagged += done
+        if not done:
+            logger.warning("Tagging refused by Elasticsearch: %s", response["items"][0])
+            break
+    save_status(db, "tags", {"status": "ready", "last_run": now, "last_tagged": tagged})
+    return tagged
+
+
+DEFAULT_ALERT_SCORE = 80
+ALERT_DAYS = 3
+
+
+def update_alerts(es, db, now=None):
+    """Cree des alertes dans Alert Center : anomalies fortes et hausse prevue des erreurs."""
+    now = now or datetime.now(timezone.utc)
+    settings = db["ml_settings"].find_one({"_id": "alerts"}) or {}
+    limit = settings.get("min_score", DEFAULT_ALERT_SCORE)
+    alerts = []
+    for a in db["anomalies"].find({
+        "score": {"$gte": limit}, "end": {"$gte": now - timedelta(days=ALERT_DAYS)}
+    }):
+        alerts.append({
+            "fingerprint": f"ml-{a['_id']}", "rule_id": "ml-anomaly", "rule_name": "ML Anomaly",
+            "service": a["service"], "severity": "critical" if a["score"] >= 95 else "high",
+            "message": a["description"], "condition": {"type": "anomaly", "min_score": limit},
+            "occurrences": a["observed"]["logs"], "observed_value": a["score"],
+            "threshold": limit, "unit": "score", "window_minutes": a["bucket_minutes"],
+            "window_start": a["start"], "first_seen": a["start"], "last_seen": min(
+                a["end"], now.replace(tzinfo=None)),
+        })
+    forecast = db["forecasts"].find_one({"_id": "errors"})
+    if forecast and forecast["trend"] == "rising":
+        day = forecast["next_days"][0]
+        alerts.append({
+            "fingerprint": f"ml-forecast-{day['time']:%Y-%m-%d}", "rule_id": "ml-forecast",
+            "rule_name": "Rising Error Trend", "service": ALL, "severity": "warning",
+            "message": f"About {day['expected']:.0f} errors expected tomorrow, "
+                       f"{forecast['usual_per_day']:.0f} usually",
+            "condition": {"type": "forecast"}, "occurrences": round(day["expected"]),
+            "observed_value": day["expected"], "threshold": forecast["usual_per_day"],
+            "unit": "errors", "window_minutes": 1440, "window_start": now,
+            "first_seen": now, "last_seen": now,
+        })
+    created = 0
+    for alert in alerts:
+        created += db["alert_events"].update_one({"fingerprint": alert["fingerprint"]}, {
+            "$set": {**alert, "source": INDEX, "sample_log_ids": [], "updated_at": now},
+            "$setOnInsert": {"status": "active", "created_at": now},
+        }, upsert=True).upserted_id is not None
+    return created
+
+
+# Ordre important : la prediction et les alertes utilisent les anomalies trouvees avant
 TASKS = {
     "Detection": run_once, "Clustering": update_patterns, "Forecast": update_forecast,
+    "Tagging": update_tags, "Alerts": update_alerts,
 }
 
 
 def summary(name, result):
     if not result:
-        return "nothing to report"
+        return "nothing new"
+    if name in ("Tagging", "Alerts"):
+        return f"{result} {'logs tagged' if name == 'Tagging' else 'new alerts'}"
     if name == "Forecast":
         tomorrow = result["next_days"][0]
         return f"Errors tomorrow: {tomorrow['expected']:.0f} ({tomorrow['low']}-{tomorrow['high']})"
