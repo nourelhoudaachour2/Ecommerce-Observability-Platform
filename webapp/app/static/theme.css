@@ -50,3 +50,20 @@ input[type=checkbox],input[type=radio]{accent-color:var(--olive)}
   .sidebar .nav{height:min(2.35rem,5vh);margin-bottom:min(.28rem,.4vh)}
   .sidebar .user{padding-top:min(.75rem,1vh);padding-bottom:min(.75rem,1vh)}
 }
+
+/* Pied de page */
+.page-footer{position:relative;z-index:1;margin:0 1.5rem 0 17rem;padding:1rem .35rem 1.3rem;border-top:1px solid var(--line);color:var(--muted);font:500 .82rem/1.6 'Plus Jakarta Sans',Arial,sans-serif;display:flex;justify-content:space-between;gap:.3rem 2rem;flex-wrap:wrap}
+.page-footer p{margin:0}.page-footer b{color:var(--ink);margin-right:.3rem}.page-footer a{color:var(--olive-dark);font-weight:700}
+
+/* Menu sur telephone et petite tablette */
+.menu-button,.menu-shade{display:none}
+@media(max-width:900px){
+  .page-footer{margin:0 1rem}
+  .menu-button{position:fixed;right:1rem;bottom:1rem;z-index:61;display:grid;place-items:center;width:3.5rem;height:3.5rem;border:0;border-radius:50%;background:var(--olive-dark);color:#fff;box-shadow:0 .4rem 1.2rem rgba(26,30,9,.4);cursor:pointer}
+  .menu-button svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .sidebar{display:flex!important;width:16rem!important;z-index:60!important;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+  .menu-open .sidebar{transform:none;visibility:visible}
+  .sidebar .nav{height:2.9rem}
+  .menu-open .menu-shade{display:block;position:fixed;inset:0;z-index:59;background:rgba(25,29,8,.5)}
+}
+@media(max-width:900px) and (prefers-reduced-motion:reduce){.sidebar{transition:none}}

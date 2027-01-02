@@ -1,5 +1,5 @@
 import redis
-from flask import Flask
+from flask import Flask, jsonify, render_template, request
 from flask_session import Session
 from flasgger import Swagger
 from pymongo import MongoClient
@@ -9,6 +9,15 @@ from .routes.search import bp as search_bp
 from .routes.alerts import bp as alerts_bp
 from .routes.stats import bp as stats_bp
 from .services import auth
+from .services.api_version import ApiVersion
+
+
+def page_not_found(_error):
+    """Une page pour un navigateur, du JSON pour un programme."""
+    formats = ["application/json", "text/html"]
+    if request.accept_mimetypes.best_match(formats, default=formats[0]) == "text/html":
+        return render_template("not-found.html"), 404
+    return jsonify(error="Not found"), 404
 
 
 def create_app():
@@ -27,6 +36,9 @@ def create_app():
     # Swagger configuration
     app.config["SWAGGER"] = {
         "title": "Ecommerce Observability Platform API",
+        "version": "1.0",
+        "description": "Every address below also exists under /api/v1, "
+                       "for example GET /api/v1/logs or GET /api/v1/users.",
         "uiversion": 3,
     }
 
@@ -65,4 +77,6 @@ def create_app():
     Session(app)
     auth.login_manager.init_app(app)
     app.before_request(lambda: auth.access_error())
+    app.register_error_handler(404, page_not_found)
+    app.wsgi_app = ApiVersion(app)
     return app

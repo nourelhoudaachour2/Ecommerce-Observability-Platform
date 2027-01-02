@@ -204,6 +204,7 @@ th button::after{content:" ↕";color:#a9a78f}th[aria-sort=ascending] button::af
   <div class="pages"><span id="count">Loading...</span><div><label>Logs per page<select id="size"><option>12</option><option>25</option><option>50</option></select></label><button id="prev" onclick="go(-1)">← Previous</button><button id="next" onclick="go(1)">Next →</button></div></div>
 </div>
 </main>
+{% include "page-footer.html" %}
 <dialog id="detail"><pre id="json"></pre><form method="dialog"><button class="tool">Close</button></form></dialog>
 
 <script>

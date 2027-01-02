@@ -148,7 +148,8 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "${WEBAPP_PORT}:5000"
+      - "8000:5000"
+      - "${WEBAPP_PORT:-5000}:5000"
     volumes:
       - uploads:/app/uploads
     networks: [obs-net]

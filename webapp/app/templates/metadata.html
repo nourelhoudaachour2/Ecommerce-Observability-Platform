@@ -128,7 +128,7 @@ body.loading .cbox::after {
 .na .ic{width:2.4rem;height:2.4rem;color:#45463b}
 .na h4{margin:.5rem 0;font-size:1.05rem;font-weight:800}
 .na p{margin:0;font-size:.9rem;color:#6d7f25;font-weight:600}
-@media(max-width:900px){html{font-size:14px}.sidebar{display:none}.main{margin-left:0}.status-row,.det,.mid{grid-template-columns:1fr}.actions{flex-wrap:wrap;gap:.8rem}}
+@media(max-width:900px){html{font-size:14px}.sidebar{display:none}.main{margin-left:0}.status-row,.det,.mid{grid-template-columns:minmax(0,1fr)}.donutw{flex-wrap:wrap}.card{overflow-x:auto}.actions{flex-wrap:wrap;gap:.8rem}}
 /* NEXORA SIDEBAR WIDTH */
 @media(min-width:901px){
 .sidebar{width:15.75rem !important}
@@ -207,6 +207,7 @@ body.loading .cbox::after {
 
   <div class="det" id="det"></div>
 </main>
+{% include "page-footer.html" %}
 
 <script>
 const $ = id => document.getElementById(id);
