@@ -37,7 +37,10 @@ services:
         condition: service_healthy
 
   logstash:
-    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION}
+    build:
+      context: ./logstash
+      args:
+        - ELASTIC_VERSION=${ELASTIC_VERSION}
     container_name: logstash
     restart: "no"
     environment:

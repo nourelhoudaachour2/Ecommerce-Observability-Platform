@@ -15,3 +15,15 @@ else
   curl -fsS -X PUT "$ES/$INDEX"
   echo " <- index $INDEX cree"
 fi
+
+# Logs refuses par Logstash, gardes avec la raison du refus
+if ! curl -fsS -I "$ES/parsing-errors" > /dev/null 2>&1; then
+  curl -fsS -X PUT "$ES/parsing-errors" -H "Content-Type: application/json" -d '{
+    "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+    "mappings": {"dynamic": false, "properties": {
+      "@timestamp": {"type": "date"}, "tags": {"type": "keyword"},
+      "type": {"type": "keyword"}, "path": {"type": "keyword"}, "raw_log": {"type": "text"}
+    }}
+  }'
+  echo " <- index parsing-errors cree"
+fi
