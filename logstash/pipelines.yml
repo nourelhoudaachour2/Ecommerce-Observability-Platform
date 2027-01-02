@@ -5,3 +5,6 @@
 - pipeline.id: json
   path.config: "/usr/share/logstash/pipeline/json.conf"
   pipeline.workers: 1
+- pipeline.id: upload
+  path.config: "/usr/share/logstash/pipeline/upload.conf"
+  pipeline.workers: 1
