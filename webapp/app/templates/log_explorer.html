@@ -120,6 +120,21 @@ td{height:2.8rem}
 .sidebar .user b,.sidebar .user small{white-space:nowrap}
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+/* Calendrier, tri et nombre de logs par page */
+.total,.total h3{text-align:center}.total h3{justify-content:center}
+.donut{min-width:0}.donut .ring{flex:0 1 9.3rem;min-width:0}.donut .legend{flex:none}
+.field.search{flex:1 1 12rem;min-width:0}
+.refresh{flex:none}.refresh.reset{margin-left:0;width:auto;padding:0 1.3rem}
+#dates{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:-.4rem 0 1rem;font-size:.88rem;font-weight:600;color:var(--muted)}
+#dates input{height:2.5rem;padding:0 .8rem;border:1px solid #d5d2c2;border-radius:.7rem;background:#fff;color:var(--ink);font:600 .88rem 'Plus Jakarta Sans',Arial,sans-serif}
+.refresh.reset{background:#fff!important;color:var(--olive-dark)!important;border:1px solid #cfd6b0;box-shadow:none!important}.refresh.reset:hover{background:var(--sage)!important}
+th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--olive);outline-offset:3px;border-radius:.2rem}
+th button::after{content:" ↕";color:#a9a78f}th[aria-sort=ascending] button::after{content:" ↑";color:inherit}th[aria-sort=descending] button::after{content:" ↓";color:inherit}
+.pages label{display:inline-flex;align-items:center;gap:.5rem;margin-right:1rem;font-weight:600}.pages select{height:2rem;padding:0 .4rem;border:1px solid #d5d2c2;border-radius:.5rem;background:#fff;color:var(--ink);font:600 .82rem 'Plus Jakarta Sans',Arial,sans-serif}
+.pages>div{display:flex;align-items:center;gap:.5rem}
+#problem{display:none;margin:.6rem 0 0;color:#a12a18;font-weight:600;font-size:.86rem}#problem.on{display:block}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -166,12 +181,14 @@ td{height:2.8rem}
 
 <div class="filters">
   <div class="field search"><svg class="ic"><use href="#search"/></svg><input id="query" placeholder="Search logs (message, service, trace id...)"></div>
-  <div class="field f"><svg class="ic"><use href="#cal"/></svg><select id="period"><option value="0">All time</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div>
+  <div class="field f"><svg class="ic"><use href="#cal"/></svg><select id="period"><option value="0">All time</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom" hidden>Custom dates</option></select></div>
   <div class="field f s"><select id="service"><option value="">All services</option></select></div>
   <div class="field f s"><select id="level"><option value="">All levels</option><option>INFO</option><option>DEBUG</option><option>WARN</option><option>ERROR</option><option>CRITICAL</option></select></div>
   <div class="field f"><select id="environment"><option value="">All environments</option></select></div>
   <button class="refresh" onclick="loadAll()"><svg class="ic"><use href="#refresh"/></svg>Refresh</button>
+  <button class="refresh reset" type="button" id="reset">Reset</button>
 </div>
+<div id="dates"><svg class="ic"><use href="#cal"/></svg><label for="from">Date from</label><input type="date" id="from"><label for="to">to</label><input type="date" id="to"><span>(UTC)</span></div>
 
 <div class="grid">
   <div class="card box total"><h3><svg class="ic"><use href="#doc"/></svg>Total Logs</h3><div class="big" id="total">—</div><div class="foot"><b id="svcCount">—</b>indexed in Elasticsearch</div></div>
@@ -181,9 +198,10 @@ td{height:2.8rem}
 </div>
 
 <div class="card logs">
-  <div class="lh"><h3><svg class="ic"><use href="#doc"/></svg>Recent Logs</h3><button class="tool" onclick="menu.classList.toggle('open')"><svg class="ic"><use href="#cols"/></svg>Columns</button><button class="tool" onclick="exportCSV()"><svg class="ic"><use href="#down"/></svg>Export</button><div id="menu"></div></div>
+  <div class="lh"><h3><svg class="ic"><use href="#doc"/></svg>Recent Logs</h3><button class="tool" onclick="menu.classList.toggle('open')"><svg class="ic"><use href="#cols"/></svg>Columns</button><button class="tool" id="export" onclick="exportCSV()"><svg class="ic"><use href="#down"/></svg><span>Export CSV</span></button><div id="menu"></div></div>
   <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
-  <div class="pages"><span id="count">Loading...</span><div><button id="prev" onclick="go(-1)">← Previous</button><button id="next" onclick="go(1)">Next →</button></div></div>
+  <div id="problem" role="alert"></div>
+  <div class="pages"><span id="count">Loading...</span><div><label>Logs per page<select id="size"><option>12</option><option>25</option><option>50</option></select></label><button id="prev" onclick="go(-1)">← Previous</button><button id="next" onclick="go(1)">Next →</button></div></div>
 </div>
 </main>
 <dialog id="detail"><pre id="json"></pre><form method="dialog"><button class="tool">Close</button></form></dialog>
@@ -207,35 +225,47 @@ const COLS=[
  ['status','STATUS CODE',x=>`<span class="tag ${x.status_code>=400?'r':x.level==='WARN'?'y':'g'}">${esc(x.status_code)}</span>`],
  ['trace','TRACE ID',x=>esc(trace(x))]];
 const hidden=new Set();
-let page=1,pages=1,logs=[],shown=[],charts={};
+const SORT={timestamp:'timestamp',level:'level',service:'service',status:'status_code'};
+let page=1,pages=1,total=0,logs=[],shown=[],charts={},order={by:'timestamp',way:'desc'},ticket=0;
 
 menu.innerHTML=COLS.map(c=>`<label><input type="checkbox" checked value="${c[0]}"> ${c[1]}</label>`).join('');
 menu.onchange=e=>{e.target.checked?hidden.delete(e.target.value):hidden.add(e.target.value);render()};
 
 function render(){
-  const days=Number($('period').value);
-  shown=logs.filter(x=>(!$('service').value||x.service===$('service').value)&&(!$('level').value||x.level===$('level').value)&&(!$('environment').value||env(x)===$('environment').value)&&(!days||Date.now()-new Date(x.timestamp)<=days*864e5));
-  const cols=COLS.filter(c=>!hidden.has(c[0]));
-  $('head').innerHTML=cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th></th>';
-  $('rows').innerHTML=shown.length?shown.map((x,i)=>'<tr>'+cols.map(c=>`<td>${c[2](x)}</td>`).join('')+`<td><button class="dots" onclick="show(${i})">⋮</button></td></tr>`).join(''):`<tr><td colspan="${cols.length+1}">No logs found</td></tr>`;
-  $('count').textContent=`Showing ${shown.length} logs · Page ${page} of ${num(pages)}`;
+  // Periode, service et niveau sont filtres par le serveur, sur tous les logs
+  shown=logs.filter(x=>!$('environment').value||env(x)===$('environment').value);
+  const cols=COLS.filter(c=>!hidden.has(c[0])),size=Number($('size').value);
+  $('head').innerHTML=cols.map(c=>{const by=SORT[c[0]];return by?`<th aria-sort="${order.by!==by?'none':order.way==='asc'?'ascending':'descending'}"><button type="button" data-sort="${by}">${c[1]}</button></th>`:`<th>${c[1]}</th>`}).join('')+'<th></th>';
+  $('rows').innerHTML=shown.length?shown.map((x,i)=>'<tr>'+cols.map(c=>`<td>${c[2](x)}</td>`).join('')+`<td><button class="dots" aria-label="View details" onclick="show(${i})">⋮</button></td></tr>`).join(''):`<tr><td colspan="${cols.length+1}">No logs found</td></tr>`;
+  const first=(page-1)*size;
+  $('count').textContent=total?`${num(total)} results · showing ${num(first+1)}–${num(first+logs.length)} · page ${num(page)} of ${num(pages)}`:'0 results';
   $('prev').disabled=page<=1;$('next').disabled=page>=pages;
 }
 function show(i){$('json').textContent=JSON.stringify(shown[i],null,2);$('detail').showModal()}
+// Dates en UTC, comme celles affichees dans le tableau
+function dates(){
+  const v=$('period').value;
+  if(v==='custom')return {...($('from').value&&{start_date:$('from').value+'T00:00:00Z'}),...($('to').value&&{end_date:$('to').value+'T23:59:59.999Z'})};
+  // Arrondi a la minute, pour que Redis puisse resservir la meme recherche
+  return Number(v)?{start_date:new Date(Math.floor(Date.now()/6e4)*6e4-v*864e5).toISOString()}:{};
+}
 function params(p,size){
-  const u=new URLSearchParams({q:$('query').value,page:p,per_page:size});
-  ['service','level','environment'].forEach(k=>{if($(k).value)u.set(k,$(k).value)});
+  const u=new URLSearchParams({q:$('query').value,page:p,per_page:size,sort:order.way,sort_by:order.by,...dates()});
+  ['service','level'].forEach(k=>{if($(k).value)u.set(k,$(k).value)});
   return '/logs?'+u;
 }
-const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+function problem(text){$('problem').textContent=text||'';$('problem').classList.toggle('on',!!text)}
+const get=async u=>{const r=await fetch(u);if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'HTTP '+r.status)}return r.json()};
 function options(id,values){
   const s=$(id),have=new Set([...s.options].map(o=>o.value));
   values.filter(v=>v&&!have.has(v)).forEach(v=>s.add(new Option(v,v)));
 }
 async function loadLogs(){
+  const mine=++ticket;
   try{
-    const d=await get(params(page,12));
-    logs=d.logs||[];pages=d.total_pages||1;
+    const d=await get(params(page,$('size').value));
+    if(mine!==ticket)return; // une recherche plus recente est deja partie
+    logs=d.logs||[];pages=d.total_pages||1;total=d.total;problem();
     options('service',logs.map(x=>x.service));options('environment',logs.map(env));
     render();
   }catch(e){$('rows').innerHTML=`<tr><td colspan="8">Unable to retrieve logs: ${esc(e.message)}</td></tr>`}
@@ -278,13 +308,39 @@ function loadAll(){
   loadHealth();loadStats();loadTrend();loadLogs();
 }
 function go(n){page=Math.max(1,Math.min(pages,page+n));loadLogs()}
-function exportCSV(){
-  const keys=['timestamp','level','service','message','environment','status_code','trace_id'];
-  const csv=[keys.join(','),...shown.map(x=>{const r={...x,environment:env(x),trace_id:trace(x)};return keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(',')})].join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='nexora-logs.csv';a.click();URL.revokeObjectURL(a.href);
+// Tous les resultats de la recherche, pas seulement la page affichee
+async function exportCSV(){
+  const label=$('export').querySelector('span');
+  $('export').disabled=true;label.textContent='Exporting...';problem();
+  try{
+    const r=await fetch('/logs/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:$('query').value,sort:order.way,sort_by:order.by,filters:{level:$('level').value,service:$('service').value,...dates()}})});
+    if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Export failed');
+    const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='nexora-logs.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }catch(e){problem('Export failed: '+e.message)}
+  finally{$('export').disabled=false;label.textContent='Export CSV'}
 }
-$('query').addEventListener('keydown',e=>{if(e.key==='Enter'){page=1;loadLogs()}});
-['service','level','environment','period'].forEach(k=>$(k).onchange=()=>{page=1;loadLogs()});
+function search(){page=1;loadLogs()}
+function checkDates(){
+  const wrong=$('from').value&&$('to').value&&$('from').value>$('to').value;
+  problem(wrong&&'The start date must be before the end date.');
+  return !wrong;
+}
+$('query').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+['service','level','environment','size'].forEach(k=>$(k).onchange=search);
+// Une periode rapide efface les dates, et une date choisie remplace la periode
+$('period').onchange=()=>{$('from').value=$('to').value='';search()};
+['from','to'].forEach(k=>$(k).onchange=()=>{
+  $('period').value=$('from').value||$('to').value?'custom':'0';
+  if(checkDates())search();
+});
+$('head').onclick=e=>{const by=e.target.closest('[data-sort]')?.dataset.sort;if(!by)return;order={by,way:order.by===by?(order.way==='asc'?'desc':'asc'):by==='timestamp'||by==='status_code'?'desc':'asc'};search()};
+$('reset').onclick=()=>{
+  ['query','service','level','environment','from','to'].forEach(k=>$(k).value='');
+  $('period').value='0';order={by:'timestamp',way:'desc'};
+  problem();search();
+};
+// Bouton « Run » de la page Search History
+$('query').value=new URLSearchParams(location.search).get('q')||'';
 loadAll();
 </script>
 </body>
